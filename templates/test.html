@@ -1,0 +1,356 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>StudyTest — Прохождение теста</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='test.css') }}">
+
+    <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800;900&family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        .test-question-card[hidden] {
+            display: none !important;
+        }
+
+        .test-result {
+            display: none;
+            text-align: center;
+            padding: 35px 20px;
+        }
+
+        .test-result h2 {
+            margin-bottom: 15px;
+        }
+
+        .test-result-score {
+            font-size: 42px;
+            font-weight: 800;
+            color: #FF8400;
+            margin: 20px 0;
+        }
+
+        .test-result p {
+            color: #B5B1D0;
+        }
+    </style>
+</head>
+
+<body>
+
+<header class="header">
+    <a href="/" class="brand">
+        <svg class="logo-icon" viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M4 22L32 9L60 22L32 35L4 22Z" fill="currentColor"/>
+            <path d="M14 29V42C14 47 25 52 32 52C39 52 50 47 50 42V29L32 38L14 29Z" fill="currentColor"/>
+            <path d="M57 23V40" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="57" cy="44" r="3" fill="currentColor"/>
+        </svg>
+        <span>STUDYTEST</span>
+    </a>
+
+    <nav class="navigation">
+        <a href="/" class="nav-link">Главная</a>
+        <a href="/tests" class="nav-link active">Тесты</a>
+        <a href="/profile" class="nav-link">Личный кабинет</a>
+    </nav>
+
+    <div class="header-space"></div>
+</header>
+
+
+<main class="test-main">
+
+    <a href="/tests" class="test-back-link">
+        <span class="back-arrow">←</span>
+        Вернуться к тестам
+    </a>
+
+    <section class="test-heading">
+        <div class="test-heading-label">YOUR KNOWLEDGE CHECK</div>
+
+        <h1>{{ test_info.title }}</h1>
+
+        <p>
+            Проверь свои знания английского языка
+            и узнай, насколько хорошо ты усвоила материал.
+        </p>
+    </section>
+
+
+    <section class="test-workspace" id="testWorkspace">
+
+        <div class="test-topline">
+            <div class="test-question-counter">
+                <span class="counter-label">ВОПРОС</span>
+                <span class="counter-current" id="currentQuestion">1</span>
+                <span class="counter-divider">/</span>
+                <span class="counter-total" id="totalQuestions">{{ questions|length }}</span>
+            </div>
+
+            <div class="test-progress-info">
+                <span>Прогресс теста</span>
+                <span class="progress-percent" id="progressPercent">0%</span>
+            </div>
+        </div>
+
+
+        <div class="test-progress-track">
+            <div class="test-progress-fill" id="progressFill"></div>
+        </div>
+
+
+        <form id="testForm">
+
+            {% for question in questions %}
+
+            <div
+                class="test-question-card"
+                data-question-index="{{ loop.index0 }}"
+                {% if not loop.first %}hidden{% endif %}
+            >
+
+                <div class="question-number">
+                    QUESTION {{ "%02d"|format(loop.index) }}
+                </div>
+
+                <h2>Choose the correct option:</h2>
+
+                <div class="question-text">
+                    {{ question.text }}
+                </div>
+
+                <div class="answers-list">
+
+                    {% for answer in question.answers %}
+
+                    <label class="answer-option">
+
+                        <input
+                            type="radio"
+                            name="question-{{ question.id }}"
+                            value="{{ answer.id }}"
+                        >
+
+                        <span class="answer-letter">
+                            {{ "ABCD"[loop.index0] if loop.index0 < 4 else loop.index }}
+                        </span>
+
+                        <span class="answer-text">
+                            {{ answer.text }}
+                        </span>
+
+                        <span class="answer-check"></span>
+
+                    </label>
+
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+            {% endfor %}
+
+        </form>
+
+
+        <div class="test-navigation">
+
+            <button
+                class="test-nav-button previous-button"
+                id="previousButton"
+                type="button"
+                disabled
+            >
+                <span>←</span>
+                Предыдущий вопрос
+            </button>
+
+            <button
+                class="test-nav-button next-button"
+                id="nextButton"
+                type="button"
+            >
+                Следующий вопрос
+                <span>→</span>
+            </button>
+
+        </div>
+
+
+        <div class="test-bottom-note">
+            <span class="note-icon">i</span>
+            <span>Выбери один вариант ответа. Результаты появятся после завершения теста.</span>
+        </div>
+
+    </section>
+
+
+    <section class="test-result" id="testResult">
+
+        <h2>Тест завершён!</h2>
+
+        <div class="test-result-score" id="resultScore">0 / 10</div>
+
+        <p id="resultMessage"></p>
+
+        <button
+            class="test-nav-button next-button"
+            type="button"
+            onclick="window.location.href='/tests'"
+        >
+            Вернуться к тестам
+        </button>
+
+    </section>
+
+</main>
+
+
+<footer class="footer">
+    <a href="/" class="footer-logo">STUDYTEST</a>
+    <p>Платформа для изучения английского языка</p>
+    <span>© 2026 StudyTest</span>
+</footer>
+
+
+<script>
+    const questionCards = Array.from(
+        document.querySelectorAll(".test-question-card")
+    );
+
+    const totalQuestions = questionCards.length;
+
+    let currentIndex = 0;
+
+    const currentQuestion = document.getElementById("currentQuestion");
+    const progressPercent = document.getElementById("progressPercent");
+    const progressFill = document.getElementById("progressFill");
+
+    const previousButton = document.getElementById("previousButton");
+    const nextButton = document.getElementById("nextButton");
+
+    const testForm = document.getElementById("testForm");
+    const testWorkspace = document.getElementById("testWorkspace");
+    const testResult = document.getElementById("testResult");
+
+    function updateQuestion() {
+
+        questionCards.forEach((card, index) => {
+            card.hidden = index !== currentIndex;
+        });
+
+        currentQuestion.textContent = currentIndex + 1;
+
+        const progress = Math.round(
+            ((currentIndex + 1) / totalQuestions) * 100
+        );
+
+        progressPercent.textContent = progress + "%";
+        progressFill.style.width = progress + "%";
+
+        previousButton.disabled = currentIndex === 0;
+
+        if (currentIndex === totalQuestions - 1) {
+            nextButton.innerHTML = "Завершить тест";
+        } else {
+            nextButton.innerHTML = "Следующий вопрос <span>→</span>";
+        }
+    }
+
+    previousButton.addEventListener("click", () => {
+
+        if (currentIndex > 0) {
+            currentIndex--;
+            updateQuestion();
+        }
+
+    });
+
+    nextButton.addEventListener("click", async () => {
+
+        if (currentIndex < totalQuestions - 1) {
+
+            currentIndex++;
+            updateQuestion();
+
+        } else {
+
+            await submitTest();
+
+        }
+
+    });
+
+    async function submitTest() {
+
+        const answers = {};
+
+        const selectedOptions = testForm.querySelectorAll(
+            'input[type="radio"]:checked'
+        );
+
+        selectedOptions.forEach(input => {
+
+            const questionId = input.name.replace("question-", "");
+
+            answers[questionId] = Number(input.value);
+
+        });
+
+        nextButton.disabled = true;
+        previousButton.disabled = true;
+
+        try {
+
+            const response = await fetch(
+                "/api/test/{{ test_id }}/submit",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        answers: answers
+                    })
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.error || "Ошибка проверки теста");
+            }
+
+            testWorkspace.style.display = "none";
+            testResult.style.display = "block";
+
+            document.getElementById("resultScore").textContent =
+                result.score + " / " + result.total;
+
+            document.getElementById("resultMessage").textContent =
+                "Правильно выполнено: " + result.percentage +
+                "%. Отвечено на вопросы: " +
+                result.answered + " из " + result.total + ".";
+
+        } catch (error) {
+
+            alert(error.message);
+
+            nextButton.disabled = false;
+            previousButton.disabled = false;
+
+        }
+
+    }
+
+    updateQuestion();
+</script>
+
+</body>
+</html>

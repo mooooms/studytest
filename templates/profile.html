@@ -1,0 +1,1652 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyTest — Личный кабинет</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='profile.css') }}">
+
+    <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800;900&family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        [hidden] { display: none !important; }
+
+        /* ADMIN PANEL */
+        .admin-dashboard {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+            margin-top: 30px;
+        }
+
+        .admin-welcome,
+        .admin-section {
+            background: #17123F;
+            border: 1px solid rgba(255,255,255,.07);
+            border-radius: 20px;
+            padding: 28px;
+        }
+
+        .admin-welcome h2,
+        .admin-section h2 {
+            color: #fff;
+            font-size: 25px;
+            margin: 0 0 10px;
+        }
+
+        .admin-welcome p,
+        .admin-section-description {
+            color: #B5B1D0;
+            line-height: 1.6;
+        }
+
+        .admin-summary {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .admin-stat {
+            background: #211B50;
+            border: 1px solid rgba(255,132,0,.2);
+            border-radius: 16px;
+            padding: 22px;
+        }
+
+        .admin-stat span {
+            display: block;
+            color: #B5B1D0;
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+
+        .admin-stat strong {
+            color: #FF8400;
+            font-size: 32px;
+            font-weight: 800;
+        }
+
+        .admin-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .admin-tab {
+            border: 1px solid rgba(255,132,0,.25);
+            background: #17123F;
+            color: #B5B1D0;
+            border-radius: 12px;
+            padding: 13px 20px;
+            font-family: 'Onest', sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .admin-tab:hover,
+        .admin-tab.active {
+            background: #FF8400;
+            color: #fff;
+            border-color: #FF8400;
+        }
+
+        .admin-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+        }
+
+        .admin-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .admin-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 45px;
+            padding: 11px 19px;
+            border: 1px solid rgba(255,132,0,.5);
+            border-radius: 11px;
+            background: #FF8400;
+            color: #fff;
+            font-family: 'Onest', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .admin-button:hover {
+            background: #e87500;
+            transform: translateY(-1px);
+        }
+
+        .admin-button.secondary {
+            background: #211B50;
+            border-color: rgba(255,255,255,.15);
+        }
+
+        .admin-button.secondary:hover {
+            background: #30276b;
+        }
+
+        .admin-button.danger {
+            background: transparent;
+            border-color: rgba(255,100,100,.5);
+            color: #ff9999;
+        }
+
+        .admin-button.danger:hover {
+            background: rgba(255,100,100,.12);
+        }
+
+        .admin-table-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .admin-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+
+        .admin-table th,
+        .admin-table td {
+            padding: 15px 13px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,.08);
+            color: #B5B1D0;
+            font-size: 14px;
+        }
+
+        .admin-table th {
+            color: #fff;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .admin-table td strong {
+            color: #fff;
+        }
+
+        .admin-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .admin-table-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .admin-table-actions button {
+            padding: 7px 11px;
+            font-size: 12px;
+            min-height: 33px;
+        }
+
+        .admin-form {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 17px;
+            background: #211B50;
+            border: 1px solid rgba(255,132,0,.2);
+            border-radius: 16px;
+            padding: 22px;
+        }
+
+        .admin-form h3 {
+            grid-column: 1 / -1;
+            color: #fff;
+            font-size: 19px;
+            margin: 0;
+        }
+
+        .admin-form-field {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .admin-form-field.full {
+            grid-column: 1 / -1;
+        }
+
+        .admin-form-field label {
+            color: #B5B1D0;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .admin-form input,
+        .admin-form select,
+        .admin-form textarea {
+            width: 100%;
+            box-sizing: border-box;
+            min-height: 45px;
+            padding: 11px 13px;
+            background: #0B0829;
+            border: 1px solid rgba(255,255,255,.14);
+            border-radius: 10px;
+            color: #fff;
+            font-family: 'Onest', sans-serif;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .admin-form textarea {
+            min-height: 90px;
+            resize: vertical;
+        }
+
+        .admin-form input:focus,
+        .admin-form select:focus,
+        .admin-form textarea:focus {
+            border-color: #FF8400;
+        }
+
+        .admin-form select option {
+            background: #17123F;
+            color: #fff;
+        }
+
+        .admin-form-actions {
+            grid-column: 1 / -1;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .answer-editor {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        .answer-editor h4 {
+            color: #fff;
+            margin: 5px 0;
+        }
+
+        .answer-row {
+            display: grid;
+            grid-template-columns: 25px 1fr;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .answer-row input[type="radio"] {
+            width: 18px;
+            height: 18px;
+            min-height: 18px;
+            accent-color: #FF8400;
+        }
+
+        .admin-message {
+            display: none;
+            padding: 13px 16px;
+            border-radius: 10px;
+            color: #fff;
+            background: #211B50;
+            border: 1px solid rgba(255,132,0,.35);
+            line-height: 1.5;
+        }
+
+        .admin-message.visible {
+            display: block;
+        }
+
+        .admin-empty {
+            color: #B5B1D0;
+            padding: 20px 0;
+        }
+
+        .admin-chart-list {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .admin-chart-item {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .admin-chart-heading {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            color: #B5B1D0;
+            font-size: 14px;
+        }
+
+        .admin-chart-heading strong {
+            color: #FF8400;
+        }
+
+        .admin-chart-track {
+            height: 11px;
+            background: #0B0829;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .admin-chart-fill {
+            height: 100%;
+            background: #FF8400;
+            border-radius: 20px;
+        }
+
+        .admin-logout {
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        @media (max-width: 850px) {
+            .admin-summary {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 600px) {
+            .admin-welcome,
+            .admin-section {
+                padding: 19px;
+            }
+
+            .admin-summary {
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+            }
+
+            .admin-stat {
+                padding: 15px;
+            }
+
+            .admin-stat strong {
+                font-size: 25px;
+            }
+
+            .admin-form {
+                grid-template-columns: 1fr;
+                padding: 16px;
+            }
+
+            .admin-form-field,
+            .admin-form-field.full,
+            .admin-form h3,
+            .admin-form-actions,
+            .answer-editor {
+                grid-column: 1;
+            }
+
+            .admin-tab {
+                flex: 1 1 auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header class="header">
+    <a href="/" class="brand">
+        <svg class="logo-icon" viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M4 22L32 9L60 22L32 35L4 22Z" fill="currentColor"/>
+            <path d="M14 29V42C14 47 25 52 32 52C39 52 50 47 50 42V29L32 38L14 29Z" fill="currentColor"/>
+            <path d="M57 23V40" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="57" cy="44" r="3" fill="currentColor"/>
+        </svg>
+        <span>STUDYTEST</span>
+    </a>
+
+    <nav class="navigation">
+        <a href="/" class="nav-link">Главная</a>
+        <a href="/tests" class="nav-link">Тесты</a>
+        <a href="/profile" class="nav-link active">Личный кабинет</a>
+    </nav>
+
+    <div class="header-space"></div>
+</header>
+
+
+<main class="profile-page">
+
+{% if not logged_in %}
+
+    <section class="auth-page">
+        <div class="auth-heading">
+            <div class="section-label">STUDYTEST ACCOUNT</div>
+            <h1 id="authTitle">С возвращением!</h1>
+            <p id="authSubtitle">
+                Войди в аккаунт, чтобы продолжить обучение
+                и сохранять результаты тестов.
+            </p>
+        </div>
+
+        {% if error %}
+            <div class="auth-error">{{ error }}</div>
+        {% endif %}
+
+        <div class="auth-panel">
+
+            <form
+                id="loginForm"
+                class="auth-form"
+                action="{{ url_for('login') }}"
+                method="POST"
+            >
+                <h2>Вход в аккаунт</h2>
+
+                <div class="auth-field">
+                    <label for="login">Логин</label>
+                    <input
+                        type="text"
+                        id="login"
+                        name="login"
+                        placeholder="Введи свой логин"
+                        maxlength="50"
+                        required
+                    >
+                </div>
+
+                <div class="auth-field">
+                    <label for="login-password">Пароль</label>
+                    <input
+                        type="password"
+                        id="login-password"
+                        name="password"
+                        placeholder="Введи свой пароль"
+                        required
+                    >
+                </div>
+
+                <button type="submit" class="auth-submit">
+                    Войти в аккаунт
+                </button>
+            </form>
+
+
+            <form
+                id="registerForm"
+                class="auth-form"
+                action="{{ url_for('register') }}"
+                method="POST"
+                hidden
+            >
+                <h2>Создание аккаунта</h2>
+
+                <div class="auth-field">
+                    <label for="full-name">Имя</label>
+                    <input
+                        type="text"
+                        id="full-name"
+                        name="full_name"
+                        placeholder="Введи своё имя"
+                        maxlength="100"
+                        required
+                    >
+                </div>
+
+                <div class="auth-field">
+                    <label for="register-login">Логин</label>
+                    <input
+                        type="text"
+                        id="register-login"
+                        name="login"
+                        placeholder="Придумай логин"
+                        maxlength="50"
+                        required
+                    >
+                </div>
+
+                <div class="auth-field">
+                    <label for="register-password">Пароль</label>
+                    <input
+                        type="password"
+                        id="register-password"
+                        name="password"
+                        placeholder="Минимум 8 символов"
+                        minlength="8"
+                        required
+                    >
+                </div>
+
+                <button type="submit" class="auth-submit">
+                    Зарегистрироваться
+                </button>
+            </form>
+        </div>
+
+        <button
+            type="button"
+            class="auth-switch"
+            id="authSwitch"
+            aria-expanded="false"
+        >
+            <span id="switchText">Нет аккаунта?</span>
+            <strong id="switchAction">Зарегистрируйтесь</strong>
+            <span class="switch-arrow" aria-hidden="true">→</span>
+        </button>
+    </section>
+
+{% else %}
+
+    <section class="profile-heading">
+        <div class="section-label">YOUR STUDY SPACE</div>
+        <h1>Личный кабинет</h1>
+        <p>
+            Твой личный кабинет StudyTest.
+            Здесь собраны результаты и достижения.
+        </p>
+    </section>
+
+    {% if role == 'admin' %}
+
+        <!-- ADMIN DASHBOARD -->
+        <div class="admin-dashboard">
+
+            <section class="admin-welcome">
+                <h2>Панель администратора</h2>
+                <p>
+                    Управление тестами, банком вопросов,
+                    результатами и статистикой StudyTest.
+                </p>
+            </section>
+
+            <div class="admin-summary">
+                <div class="admin-stat">
+                    <span>Пользователи</span>
+                    <strong id="statUsers">—</strong>
+                </div>
+                <div class="admin-stat">
+                    <span>Тесты</span>
+                    <strong id="statTests">—</strong>
+                </div>
+                <div class="admin-stat">
+                    <span>Вопросы</span>
+                    <strong id="statQuestions">—</strong>
+                </div>
+                <div class="admin-stat">
+                    <span>Попытки</span>
+                    <strong id="statResults">—</strong>
+                </div>
+            </div>
+
+            <div class="admin-message" id="adminMessage" role="status"></div>
+
+            <nav class="admin-tabs" aria-label="Разделы администратора">
+                <button class="admin-tab active" data-panel="overview">Обзор</button>
+                <button class="admin-tab" data-panel="tests">Тесты</button>
+                <button class="admin-tab" data-panel="questions">Банк вопросов</button>
+                <button class="admin-tab" data-panel="results">Результаты</button>
+                <button class="admin-tab" data-panel="statistics">Статистика</button>
+            </nav>
+
+            <!-- OVERVIEW -->
+            <section class="admin-section admin-panel" id="panel-overview">
+                <h2>Общая информация</h2>
+                <p class="admin-section-description">
+                    Сводка по содержимому платформы и последние результаты студентов.
+                </p>
+
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Категория</th>
+                                <th>Количество тестов</th>
+                                <th>Количество вопросов</th>
+                            </tr>
+                        </thead>
+                        <tbody id="overviewSubjects">
+                            <tr><td colspan="3">Загрузка данных...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h2>Последние прохождения</h2>
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Студент</th>
+                                <th>Тест</th>
+                                <th>Результат</th>
+                                <th>Дата</th>
+                            </tr>
+                        </thead>
+                        <tbody id="overviewResults">
+                            <tr><td colspan="4">Загрузка данных...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+
+            <!-- TEST MANAGEMENT -->
+            <section class="admin-section admin-panel" id="panel-tests" hidden>
+                <div class="admin-toolbar">
+                    <div>
+                        <h2>Управление тестами</h2>
+                        <p class="admin-section-description">
+                            Создание, редактирование и удаление тестов.
+                        </p>
+                    </div>
+                    <button class="admin-button" id="showTestForm">
+                        Добавить тест
+                    </button>
+                </div>
+
+                <form class="admin-form" id="testForm" hidden>
+                    <h3 id="testFormTitle">Новый тест</h3>
+
+                    <div class="admin-form-field">
+                        <label for="testName">Название теста</label>
+                        <input id="testName" type="text" maxlength="200" required>
+                    </div>
+
+                    <div class="admin-form-field">
+                        <label for="testSubject">Категория</label>
+                        <select id="testSubject" required>
+                            <option value="">Выбери категорию</option>
+                        </select>
+                    </div>
+
+                    <div class="admin-form-actions">
+                        <button class="admin-button" type="submit">Сохранить</button>
+                        <button class="admin-button secondary" type="button" id="cancelTestForm">
+                            Отмена
+                        </button>
+                    </div>
+                </form>
+
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Название</th>
+                                <th>Категория</th>
+                                <th>Вопросы</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody id="testsTable">
+                            <tr><td colspan="5">Загрузка тестов...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+
+            <!-- QUESTION BANK -->
+            <section class="admin-section admin-panel" id="panel-questions" hidden>
+                <div class="admin-toolbar">
+                    <div>
+                        <h2>Банк вопросов</h2>
+                        <p class="admin-section-description">
+                            Добавление и редактирование вопросов и вариантов ответов.
+                        </p>
+                    </div>
+                    <button class="admin-button" id="showQuestionForm">
+                        Добавить вопрос
+                    </button>
+                </div>
+
+                <form class="admin-form" id="questionForm" hidden>
+                    <h3 id="questionFormTitle">Новый вопрос</h3>
+
+                    <div class="admin-form-field full">
+                        <label for="questionText">Текст вопроса</label>
+                        <textarea id="questionText" required></textarea>
+                    </div>
+
+                    <div class="admin-form-field">
+                        <label for="questionSubject">Категория</label>
+                        <select id="questionSubject" required>
+                            <option value="">Выбери категорию</option>
+                        </select>
+                    </div>
+
+                    <div class="admin-form-field">
+                        <label for="questionTest">Тест</label>
+                        <select id="questionTest" required>
+                            <option value="">Сначала выбери категорию</option>
+                        </select>
+                    </div>
+
+                    <div class="answer-editor">
+                        <h4>Варианты ответов</h4>
+                        <p class="admin-section-description">
+                            Отметь кружком ровно один правильный вариант.
+                        </p>
+
+                        {% for i in range(1, 5) %}
+                        <div class="answer-row">
+                            <input
+                                type="radio"
+                                name="correctAnswer"
+                                value="{{ i }}"
+                                {% if i == 1 %}checked{% endif %}
+                                aria-label="Правильный вариант {{ i }}"
+                            >
+                            <input
+                                type="text"
+                                class="answer-input"
+                                data-answer="{{ i }}"
+                                placeholder="Вариант ответа {{ i }}"
+                                {% if i <= 2 %}required{% endif %}
+                            >
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="admin-form-actions">
+                        <button class="admin-button" type="submit">Сохранить вопрос</button>
+                        <button class="admin-button secondary" type="button" id="cancelQuestionForm">
+                            Отмена
+                        </button>
+                    </div>
+                </form>
+
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Вопрос</th>
+                                <th>Категория</th>
+                                <th>Ответы</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody id="questionsTable">
+                            <tr><td colspan="5">Загрузка банка вопросов...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+
+            <!-- RESULTS -->
+            <section class="admin-section admin-panel" id="panel-results" hidden>
+                <h2>Результаты студентов</h2>
+                <p class="admin-section-description">
+                    История прохождения тестов всеми зарегистрированными студентами.
+                </p>
+
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Студент</th>
+                                <th>Логин</th>
+                                <th>Тест</th>
+                                <th>Категория</th>
+                                <th>Результат</th>
+                                <th>Дата</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resultsTable">
+                            <tr><td colspan="6">Загрузка результатов...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+
+            <!-- STATISTICS -->
+            <section class="admin-section admin-panel" id="panel-statistics" hidden>
+                <h2>Статистика тестирования</h2>
+                <p class="admin-section-description">
+                    Средний процент правильных ответов и количество попыток.
+                </p>
+
+                <h3>Результаты по категориям</h3>
+                <div class="admin-chart-list" id="subjectStatistics">
+                    <p class="admin-empty">Загрузка статистики...</p>
+                </div>
+
+                <h3>Результаты по тестам</h3>
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Тест</th>
+                                <th>Попытки</th>
+                                <th>Средний результат</th>
+                            </tr>
+                        </thead>
+                        <tbody id="testStatistics">
+                            <tr><td colspan="3">Загрузка статистики...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <div class="admin-logout">
+                <form action="{{ url_for('logout') }}" method="POST">
+                    <button class="admin-button secondary" type="submit">
+                        Выйти из аккаунта
+                    </button>
+                </form>
+            </div>
+
+        </div>
+
+    {% else %}
+
+        <!-- STUDENT PROFILE -->
+        <div class="profile-top-grid">
+
+            <section class="profile-card user-card">
+                <div class="avatar-preview" id="avatarPreview">
+                    <svg
+                        class="avatar-art"
+                        viewBox="0 0 100 100"
+                        xmlns="http://www.w3.org/2000/svg"
+                        aria-hidden="true"
+                    >
+                        <circle cx="50" cy="32" r="19" fill="#FF8400"/>
+                        <path
+                            d="M15 100 C17 73 31 59 50 59 C69 59 83 73 85 100 Z"
+                            fill="#FF8400"
+                        />
+                    </svg>
+                </div>
+
+                <div class="user-info">
+                    <h2>{{ username }}</h2>
+                    <p>{{ nickname }}</p>
+                    <span class="user-role">Участник StudyTest</span>
+                </div>
+
+                <form action="{{ url_for('logout') }}" method="POST">
+                    <button type="submit">Выйти из аккаунта</button>
+                </form>
+            </section>
+
+
+            {% set ns = namespace(total=0, sum=0, best=0) %}
+            {% for result in history %}
+                {% set ns.total = ns.total + 1 %}
+                {% if result.total %}
+                    {% set current = (result.score / result.total * 100)|round|int %}
+                    {% set ns.sum = ns.sum + current %}
+                    {% if current > ns.best %}
+                        {% set ns.best = current %}
+                    {% endif %}
+                {% endif %}
+            {% endfor %}
+
+            <section class="profile-card progress-card">
+                <h2>Мой прогресс</h2>
+
+                <div class="progress-stat">
+                    <span>Пройдено тестов</span>
+                    <strong>{{ ns.total }}</strong>
+                </div>
+
+                <div class="progress-stat">
+                    <span>Средний результат</span>
+                    <strong>
+                        {% if ns.total %}
+                            {{ (ns.sum / ns.total)|round|int }}%
+                        {% else %}
+                            —
+                        {% endif %}
+                    </strong>
+                </div>
+
+                <div class="progress-stat">
+                    <span>Лучший результат</span>
+                    <strong>
+                        {% if ns.total %}
+                            {{ ns.best }}%
+                        {% else %}
+                            —
+                        {% endif %}
+                    </strong>
+                </div>
+            </section>
+
+        </div>
+
+
+        <section class="profile-card history-card">
+            <div class="history-heading">
+                <h2>История тестирования</h2>
+                <span class="history-count">{{ history|length }}</span>
+            </div>
+
+            {% if history %}
+                <div class="history-list">
+                    {% for result in history %}
+                        <div class="history-item">
+                            <div>
+                                <h3>{{ result.test_name }}</h3>
+                                <p>
+                                    {{ result.completed_at.strftime('%d.%m.%Y %H:%M') if result.completed_at else 'Дата не указана' }}
+                                </p>
+                            </div>
+                            <strong>
+                                {% if result.total %}
+                                    {{ (result.score / result.total * 100)|round|int }}%
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </strong>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="history-empty">
+                    <p>Ты пока не проходил тесты.</p>
+                    <a href="/tests">Перейти к тестам</a>
+                </div>
+            {% endif %}
+        </section>
+
+
+        <section class="profile-card rating-card">
+            <div class="history-heading">
+                <h2>Рейтинг учеников</h2>
+                {% if current_student %}
+                    <span class="history-count">Твоё место: {{ current_student.place }}</span>
+                {% endif %}
+            </div>
+
+            {% if leaderboard %}
+                <div class="profile-leaderboard" role="list" aria-label="Рейтинг учеников">
+                    {% for student in leaderboard %}
+                        <div class="profile-rating-row{% if student.user_id == session.user_id %} is-current{% endif %}" role="listitem">
+                            <span class="profile-rating-place">
+                                {% if student.place == 1 %}🥇
+                                {% elif student.place == 2 %}🥈
+                                {% elif student.place == 3 %}🥉
+                                {% else %}{{ student.place }}
+                                {% endif %}
+                            </span>
+                            <div class="profile-rating-name">
+                                <strong>{{ student.full_name }}</strong>
+                                <span>@{{ student.login }}</span>
+                            </div>
+                            <div class="profile-rating-score">
+                                <strong>{{ student.total_score }} баллов</strong>
+                                <span>{{ student.average_percent|round|int }}% · {{ student.tests_completed }} тестов</span>
+                            </div>
+                        </div>
+                    {% endfor %}
+
+                    {% if current_student and current_student.place > 10 %}
+                        <div class="rating-divider" aria-hidden="true">•••</div>
+                        <div class="profile-rating-row is-current" role="listitem">
+                            <span class="profile-rating-place">{{ current_student.place }}</span>
+                            <div class="profile-rating-name">
+                                <strong>{{ current_student.full_name }}</strong>
+                                <span>@{{ current_student.login }}</span>
+                            </div>
+                            <div class="profile-rating-score">
+                                <strong>{{ current_student.total_score }} баллов</strong>
+                                <span>{{ current_student.average_percent|round|int }}% · {{ current_student.tests_completed }} тестов</span>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            {% else %}
+                <div class="rating-empty">
+                    <p>Пройди первый тест, чтобы попасть в рейтинг.</p>
+                </div>
+            {% endif %}
+        </section>
+
+    {% endif %}
+
+{% endif %}
+
+</main>
+
+
+<footer class="footer">
+    <a href="/" class="footer-logo">STUDYTEST</a>
+    <p>Платформа для изучения английского языка</p>
+    <span>© 2026 StudyTest</span>
+</footer>
+
+
+<script>
+/* =========================================
+   ПЕРЕКЛЮЧЕНИЕ ВХОДА И РЕГИСТРАЦИИ
+========================================= */
+
+const loginForm = document.getElementById("loginForm");
+const registerForm = document.getElementById("registerForm");
+const authSwitch = document.getElementById("authSwitch");
+
+if (loginForm && registerForm && authSwitch) {
+    const authTitle = document.getElementById("authTitle");
+    const authSubtitle = document.getElementById("authSubtitle");
+    const switchText = document.getElementById("switchText");
+    const switchAction = document.getElementById("switchAction");
+
+    let registrationMode = false;
+
+    authSwitch.addEventListener("click", function () {
+        registrationMode = !registrationMode;
+
+        loginForm.hidden = registrationMode;
+        registerForm.hidden = !registrationMode;
+
+        authSwitch.setAttribute("aria-expanded", String(registrationMode));
+
+        if (registrationMode) {
+            authTitle.textContent = "Создай свой аккаунт";
+            authSubtitle.textContent =
+                "Зарегистрируйся, чтобы сохранять результаты и отслеживать прогресс.";
+            switchText.textContent = "Уже есть аккаунт?";
+            switchAction.textContent = "Войти";
+        } else {
+            authTitle.textContent = "С возвращением!";
+            authSubtitle.textContent =
+                "Войди в аккаунт, чтобы продолжить обучение и сохранять результаты тестов.";
+            switchText.textContent = "Нет аккаунта?";
+            switchAction.textContent = "Зарегистрируйтесь";
+        }
+    });
+}
+
+
+/* =========================================
+   АДМИНИСТРАТИВНАЯ ПАНЕЛЬ
+========================================= */
+
+const adminDashboard = document.querySelector(".admin-dashboard");
+
+if (adminDashboard) {
+    const messageBox = document.getElementById("adminMessage");
+
+    let subjects = [];
+    let tests = [];
+    let editingTestId = null;
+    let editingQuestionId = null;
+
+    async function api(url, options = {}) {
+        const response = await fetch(url, {
+            ...options,
+            headers: {
+                "Content-Type": "application/json",
+                ...(options.headers || {})
+            }
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            throw new Error(data.error || "Произошла ошибка запроса");
+        }
+
+        return data;
+    }
+
+    function showMessage(message) {
+        messageBox.textContent = message;
+        messageBox.classList.add("visible");
+
+        window.scrollTo({
+            top: messageBox.getBoundingClientRect().top + window.scrollY - 100,
+            behavior: "smooth"
+        });
+
+        setTimeout(() => {
+            messageBox.classList.remove("visible");
+        }, 5000);
+    }
+
+    function escapeHtml(value) {
+        return String(value ?? "").replace(/[&<>"']/g, char => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        })[char]);
+    }
+
+    function formatDate(value) {
+        if (!value) return "—";
+
+        const date = new Date(value);
+
+        if (Number.isNaN(date.getTime())) {
+            return String(value);
+        }
+
+        return date.toLocaleString("ru-RU");
+    }
+
+    function emptyRow(columns, text) {
+        return `<tr><td colspan="${columns}">${escapeHtml(text)}</td></tr>`;
+    }
+
+
+    /* ПЕРЕКЛЮЧЕНИЕ РАЗДЕЛОВ */
+
+    document.querySelectorAll(".admin-tab").forEach(button => {
+        button.addEventListener("click", () => {
+            document.querySelectorAll(".admin-tab").forEach(tab => {
+                tab.classList.remove("active");
+            });
+
+            button.classList.add("active");
+
+            document.querySelectorAll(".admin-panel").forEach(panel => {
+                panel.hidden = true;
+            });
+
+            const target = document.getElementById(
+                "panel-" + button.dataset.panel
+            );
+
+            if (target) target.hidden = false;
+        });
+    });
+
+
+    /* ЗАГРУЗКА КАТЕГОРИЙ */
+
+    async function loadSubjects() {
+        subjects = await api("/admin/subjects");
+
+        const options = subjects.map(subject =>
+            `<option value="${subject.id}">${escapeHtml(subject.name)}</option>`
+        ).join("");
+
+        document.getElementById("testSubject").innerHTML =
+            '<option value="">Выбери категорию</option>' + options;
+
+        document.getElementById("questionSubject").innerHTML =
+            '<option value="">Выбери категорию</option>' + options;
+    }
+
+
+    /* ОБЩАЯ СВОДКА */
+
+    async function loadOverview() {
+        const data = await api("/admin/data");
+
+        document.getElementById("statUsers").textContent = data.users_count;
+        document.getElementById("statTests").textContent = data.tests_count;
+        document.getElementById("statQuestions").textContent = data.questions_count;
+        document.getElementById("statResults").textContent = data.results_count;
+
+        const subjectsBody = document.getElementById("overviewSubjects");
+
+        subjectsBody.innerHTML = data.subjects.length
+            ? data.subjects.map(subject => `
+                <tr>
+                    <td><strong>${escapeHtml(subject.name)}</strong></td>
+                    <td>${subject.tests_count}</td>
+                    <td>${subject.questions_count}</td>
+                </tr>
+            `).join("")
+            : emptyRow(3, "Категории пока отсутствуют");
+
+        const resultsBody = document.getElementById("overviewResults");
+
+        resultsBody.innerHTML = data.recent_results.length
+            ? data.recent_results.map(result => `
+                <tr>
+                    <td>${escapeHtml(result.full_name)}</td>
+                    <td>${escapeHtml(result.test_name)}</td>
+                    <td><strong>${result.score}</strong></td>
+                    <td>${formatDate(result.completed_at)}</td>
+                </tr>
+            `).join("")
+            : emptyRow(4, "Результатов пока нет");
+    }
+
+
+    /* УПРАВЛЕНИЕ ТЕСТАМИ */
+
+    async function loadTests() {
+        tests = await api("/admin/tests");
+
+        const body = document.getElementById("testsTable");
+
+        body.innerHTML = tests.length
+            ? tests.map(test => `
+                <tr>
+                    <td>${test.id}</td>
+                    <td><strong>${escapeHtml(test.name)}</strong></td>
+                    <td>${escapeHtml(test.subject_name)}</td>
+                    <td>${test.question_count}</td>
+                    <td>
+                        <div class="admin-table-actions">
+                            <button
+                                class="admin-button secondary"
+                                onclick="editTest(${test.id})"
+                            >Изменить</button>
+                            <button
+                                class="admin-button danger"
+                                onclick="removeTest(${test.id})"
+                            >Удалить</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join("")
+            : emptyRow(5, "Тесты пока отсутствуют");
+
+        updateQuestionTestOptions();
+    }
+
+    const testForm = document.getElementById("testForm");
+
+    document.getElementById("showTestForm").addEventListener("click", () => {
+        editingTestId = null;
+        testForm.reset();
+        document.getElementById("testFormTitle").textContent = "Новый тест";
+        testForm.hidden = false;
+    });
+
+    document.getElementById("cancelTestForm").addEventListener("click", () => {
+        testForm.hidden = true;
+        editingTestId = null;
+    });
+
+    testForm.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        const payload = {
+            name: document.getElementById("testName").value.trim(),
+            subject_id: Number(document.getElementById("testSubject").value)
+        };
+
+        try {
+            if (editingTestId) {
+                await api(`/admin/tests/${editingTestId}`, {
+                    method: "PUT",
+                    body: JSON.stringify(payload)
+                });
+                showMessage("Тест успешно обновлён.");
+            } else {
+                await api("/admin/tests", {
+                    method: "POST",
+                    body: JSON.stringify(payload)
+                });
+                showMessage("Тест успешно создан.");
+            }
+
+            testForm.reset();
+            testForm.hidden = true;
+            editingTestId = null;
+
+            await loadTests();
+            await loadOverview();
+        } catch (error) {
+            showMessage(error.message);
+        }
+    });
+
+    window.editTest = function (id) {
+        const test = tests.find(item => item.id === id);
+        if (!test) return;
+
+        editingTestId = id;
+        document.getElementById("testName").value = test.name;
+        document.getElementById("testSubject").value = test.subject_id;
+        document.getElementById("testFormTitle").textContent =
+            "Редактирование теста #" + id;
+
+        testForm.hidden = false;
+        testForm.scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+
+    window.removeTest = async function (id) {
+        const confirmed = confirm(
+            "Удалить этот тест? Связанные с ним результаты прохождения также будут удалены."
+        );
+
+        if (!confirmed) return;
+
+        try {
+            await api(`/admin/tests/${id}`, { method: "DELETE" });
+            showMessage("Тест удалён.");
+            await loadTests();
+            await loadOverview();
+        } catch (error) {
+            showMessage(error.message);
+        }
+    };
+
+
+    /* ВЫБОР ТЕСТА ДЛЯ ВОПРОСА */
+
+    function updateQuestionTestOptions(selectedId = "") {
+        const subjectId = Number(
+            document.getElementById("questionSubject").value
+        );
+
+        const filtered = tests.filter(test => test.subject_id === subjectId);
+
+        const select = document.getElementById("questionTest");
+
+        select.innerHTML = '<option value="">Выбери тест</option>' +
+            filtered.map(test => `
+                <option value="${test.id}" ${String(test.id) === String(selectedId) ? "selected" : ""}>
+                    ${escapeHtml(test.name)}
+                </option>
+            `).join("");
+    }
+
+    document.getElementById("questionSubject").addEventListener(
+        "change",
+        () => updateQuestionTestOptions()
+    );
+
+
+    /* БАНК ВОПРОСОВ */
+
+    async function loadQuestions() {
+        const questions = await api("/admin/questions");
+
+        const body = document.getElementById("questionsTable");
+
+        body.innerHTML = questions.length
+            ? questions.map(question => `
+                <tr>
+                    <td>${question.id}</td>
+                    <td><strong>${escapeHtml(question.text)}</strong></td>
+                    <td>${escapeHtml(question.subject_name)}</td>
+                    <td>${question.answer_count}</td>
+                    <td>
+                        <div class="admin-table-actions">
+                            <button
+                                class="admin-button secondary"
+                                onclick="editQuestion(${question.id})"
+                            >Изменить</button>
+                            <button
+                                class="admin-button danger"
+                                onclick="removeQuestion(${question.id})"
+                            >Удалить</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join("")
+            : emptyRow(5, "Вопросы пока отсутствуют");
+    }
+
+    const questionForm = document.getElementById("questionForm");
+
+    function resetQuestionForm() {
+        questionForm.reset();
+        editingQuestionId = null;
+
+        document.getElementById("questionFormTitle").textContent =
+            "Новый вопрос";
+
+        document.querySelector(
+            'input[name="correctAnswer"][value="1"]'
+        ).checked = true;
+
+        updateQuestionTestOptions();
+    }
+
+    document.getElementById("showQuestionForm").addEventListener("click", () => {
+        resetQuestionForm();
+        questionForm.hidden = false;
+    });
+
+    document.getElementById("cancelQuestionForm").addEventListener("click", () => {
+        questionForm.hidden = true;
+        resetQuestionForm();
+    });
+
+    function collectQuestionPayload() {
+        const answerInputs = [
+            ...document.querySelectorAll(".answer-input")
+        ];
+
+        const correctValue = document.querySelector(
+            'input[name="correctAnswer"]:checked'
+        )?.value;
+
+        const answers = answerInputs
+            .map((input, index) => ({
+                text: input.value.trim(),
+                is_correct: String(index + 1) === String(correctValue)
+            }))
+            .filter(answer => answer.text !== "");
+
+        return {
+            question_text: document.getElementById("questionText").value.trim(),
+            subject_id: Number(
+                document.getElementById("questionSubject").value
+            ),
+            test_id: Number(
+                document.getElementById("questionTest").value
+            ),
+            answers
+        };
+    }
+
+    questionForm.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        const payload = collectQuestionPayload();
+
+        if (payload.answers.length < 2) {
+            showMessage("Добавь минимум два варианта ответа.");
+            return;
+        }
+
+        if (!payload.answers.some(answer => answer.is_correct)) {
+            showMessage("Отметь правильный вариант ответа.");
+            return;
+        }
+
+        try {
+            if (editingQuestionId) {
+                await api(`/admin/questions/${editingQuestionId}`, {
+                    method: "PUT",
+                    body: JSON.stringify(payload)
+                });
+                showMessage("Вопрос обновлён.");
+            } else {
+                await api("/admin/questions", {
+                    method: "POST",
+                    body: JSON.stringify(payload)
+                });
+                showMessage("Вопрос добавлен в банк.");
+            }
+
+            questionForm.hidden = true;
+            resetQuestionForm();
+
+            await loadQuestions();
+            await loadOverview();
+        } catch (error) {
+            showMessage(error.message);
+        }
+    });
+
+    window.editQuestion = async function (id) {
+        try {
+            const question = await api(`/admin/questions/${id}`);
+
+            editingQuestionId = id;
+
+            document.getElementById("questionFormTitle").textContent =
+                "Редактирование вопроса #" + id;
+
+            document.getElementById("questionText").value =
+                question.question_text;
+
+            document.getElementById("questionSubject").value =
+                question.subject_id;
+
+            updateQuestionTestOptions(question.test_ids[0] || "");
+
+            const answerInputs = [
+                ...document.querySelectorAll(".answer-input")
+            ];
+
+            answerInputs.forEach((input, index) => {
+                const answer = question.answers[index];
+                input.value = answer ? answer.text : "";
+            });
+
+            const correctAnswer = question.answers.find(
+                answer => answer.is_correct
+            );
+
+            const correctIndex = correctAnswer
+                ? question.answers.indexOf(correctAnswer) + 1
+                : 1;
+
+            const radio = document.querySelector(
+                `input[name="correctAnswer"][value="${correctIndex}"]`
+            );
+
+            if (radio) radio.checked = true;
+
+            questionForm.hidden = false;
+            questionForm.scrollIntoView({
+                behavior: "smooth",
+                block: "center"
+            });
+
+        } catch (error) {
+            showMessage(error.message);
+        }
+    };
+
+    window.removeQuestion = async function (id) {
+        if (!confirm("Удалить этот вопрос из банка?")) return;
+
+        try {
+            await api(`/admin/questions/${id}`, {
+                method: "DELETE"
+            });
+
+            showMessage("Вопрос удалён.");
+            await loadQuestions();
+            await loadOverview();
+        } catch (error) {
+            showMessage(error.message);
+        }
+    };
+
+
+    /* РЕЗУЛЬТАТЫ */
+
+    async function loadResults() {
+        const results = await api("/admin/results");
+
+        const body = document.getElementById("resultsTable");
+
+        body.innerHTML = results.length
+            ? results.map(result => {
+                const percentage = result.total
+                    ? Math.round(result.score / result.total * 100)
+                    : 0;
+
+                return `
+                    <tr>
+                        <td><strong>${escapeHtml(result.full_name)}</strong></td>
+                        <td>${escapeHtml(result.login)}</td>
+                        <td>${escapeHtml(result.test_name)}</td>
+                        <td>${escapeHtml(result.subject_name)}</td>
+                        <td>${result.score} / ${result.total} (${percentage}%)</td>
+                        <td>${formatDate(result.completed_at)}</td>
+                    </tr>
+                `;
+            }).join("")
+            : emptyRow(6, "Результатов пока нет");
+    }
+
+
+    /* СТАТИСТИКА */
+
+    async function loadStatistics() {
+        const data = await api("/admin/statistics");
+
+        const subjectContainer =
+            document.getElementById("subjectStatistics");
+
+        subjectContainer.innerHTML = data.by_subject.length
+            ? data.by_subject.map(item => {
+                const percent = Math.max(
+                    0,
+                    Math.min(100, Number(item.average_percent) || 0)
+                );
+
+                return `
+                    <div class="admin-chart-item">
+                        <div class="admin-chart-heading">
+                            <span>${escapeHtml(item.subject)}</span>
+                            <strong>${percent}% · ${item.attempts} попыток</strong>
+                        </div>
+                        <div class="admin-chart-track">
+                            <div
+                                class="admin-chart-fill"
+                                style="width: ${percent}%"
+                            ></div>
+                        </div>
+                    </div>
+                `;
+            }).join("")
+            : '<p class="admin-empty">Данных пока нет.</p>';
+
+        const testBody = document.getElementById("testStatistics");
+
+        testBody.innerHTML = data.by_test.length
+            ? data.by_test.map(item => `
+                <tr>
+                    <td><strong>${escapeHtml(item.test_name)}</strong></td>
+                    <td>${item.attempts}</td>
+                    <td>${item.average_percent}%</td>
+                </tr>
+            `).join("")
+            : emptyRow(3, "Данных пока нет");
+    }
+
+
+    /* ПЕРВИЧНАЯ ЗАГРУЗКА */
+
+    async function initializeAdminPanel() {
+        try {
+            await loadSubjects();
+            await loadTests();
+            await Promise.all([
+                loadOverview(),
+                loadQuestions(),
+                loadResults(),
+                loadStatistics()
+            ]);
+        } catch (error) {
+            showMessage(
+                "Не удалось загрузить данные панели: " + error.message
+            );
+        }
+    }
+
+    initializeAdminPanel();
+}
+</script>
+
+</body>
+</html>

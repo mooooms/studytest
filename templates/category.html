@@ -1,0 +1,233 @@
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{{ category_info.title }} | StudyTest</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='category.css') }}">
+
+    <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800;900&family=Nunito:wght@400;500;600;700;800;900&display=swap"
+          rel="stylesheet">
+</head>
+
+<body class="category-page {{ category }}">
+
+<header class="header">
+
+    <a href="/" class="brand">
+        <svg class="logo-icon" viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M4 22L32 9L60 22L32 35L4 22Z" fill="currentColor"/>
+            <path d="M14 29V42C14 47 25 52 32 52C39 52 50 47 50 42V29L32 38L14 29Z" fill="currentColor"/>
+            <path d="M57 23V40" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="57" cy="44" r="3" fill="currentColor"/>
+        </svg>
+        <span>STUDYTEST</span>
+    </a>
+
+    <nav class="navigation">
+        <a href="/" class="nav-link">Главная</a>
+        <a href="/tests" class="nav-link active">Тесты</a>
+        <a href="/profile" class="nav-link">Личный кабинет</a>
+    </nav>
+
+    <div class="header-space"></div>
+
+</header>
+
+
+<main class="category-main">
+
+    <div class="category-breadcrumb">
+        <a href="/">Главная</a>
+        <span>/</span>
+        <a href="/tests">Тесты</a>
+        <span>/</span>
+        <span>{{ category_info.title }}</span>
+    </div>
+
+
+    <section class="category-hero category-hero-{{ category }}">
+
+        <div class="category-hero-content">
+
+            <span class="category-eyebrow">
+                {{ category_info.label }}
+            </span>
+
+            <h1>{{ category_info.title }}</h1>
+
+            <p>{{ category_info.description }}</p>
+
+            <div class="category-summary">
+                <strong>{{ category_info.tests|length }}</strong>
+                <span>доступных тестов</span>
+            </div>
+
+        </div>
+
+
+        <div class="category-symbol">
+
+            {% if category == "grammar" %}
+
+                <svg viewBox="0 0 300 240" aria-hidden="true">
+                    <rect x="25" y="25" width="250" height="190"
+                          rx="28" class="symbol-outline"/>
+                    <text x="150" y="153" text-anchor="middle"
+                          class="symbol-letters">Aa</text>
+                    <path d="M55 178 H245" class="symbol-line"/>
+                    <circle cx="246" cy="57" r="12" class="symbol-dot"/>
+                </svg>
+
+                <span class="symbol-caption">WORDS · RULES · STRUCTURE</span>
+
+            {% elif category == "vocabulary" %}
+
+                <svg viewBox="0 0 300 240" aria-hidden="true">
+                    <rect x="45" y="25" width="210" height="190"
+                          rx="22" class="symbol-outline"/>
+                    <path d="M82 78 H218 M82 112 H200 M82 146 H218"
+                          class="symbol-line"/>
+                    <circle cx="82" cy="78" r="6" class="symbol-dot"/>
+                    <circle cx="82" cy="112" r="6" class="symbol-dot"/>
+                    <circle cx="82" cy="146" r="6" class="symbol-dot"/>
+                    <path d="M82 178 H175" class="symbol-line"/>
+                </svg>
+
+                <span class="symbol-caption">WORDS · MEANING · CONTEXT</span>
+
+            {% elif category == "reading" %}
+
+                <svg viewBox="0 0 300 240" aria-hidden="true">
+                    <path d="M150 67 C110 35 65 43 35 58 V190
+                             C78 174 116 180 150 207 Z"
+                          class="symbol-outline"/>
+                    <path d="M150 67 C190 35 235 43 265 58 V190
+                             C222 174 184 180 150 207 Z"
+                          class="symbol-outline"/>
+                    <path d="M150 67 V207" class="symbol-line"/>
+                    <path d="M58 91 C82 83 105 87 126 99
+                             M58 120 C82 112 105 116 126 128
+                             M174 99 C195 87 218 83 242 91
+                             M174 128 C195 116 218 112 242 120"
+                          class="symbol-line"/>
+                </svg>
+
+                <span class="symbol-caption">READ · UNDERSTAND · DISCOVER</span>
+
+            {% elif category == "it-english" %}
+
+                <svg viewBox="0 0 300 240" aria-hidden="true">
+                    <rect x="25" y="30" width="250" height="180"
+                          rx="22" class="symbol-outline"/>
+                    <path d="M25 75 H275" class="symbol-line"/>
+                    <circle cx="53" cy="53" r="5" class="symbol-dot"/>
+                    <circle cx="73" cy="53" r="5" class="symbol-dot"/>
+                    <circle cx="93" cy="53" r="5" class="symbol-dot"/>
+                    <text x="150" y="155" text-anchor="middle"
+                          class="symbol-code">&lt;/&gt;</text>
+                </svg>
+
+                <span class="symbol-caption">CODE · TECHNOLOGY · LANGUAGE</span>
+
+            {% endif %}
+
+        </div>
+
+        <div class="hero-decoration hero-decoration-one"></div>
+        <div class="hero-decoration hero-decoration-two"></div>
+
+    </section>
+
+
+    <section class="category-tests-section">
+
+        <div class="category-section-heading">
+            <div>
+                <span class="category-eyebrow">YOUR PRACTICE</span>
+                <h2>Выбери тест</h2>
+                <p>
+                    Проходи задания в удобном темпе и проверяй
+                    свои знания.
+                </p>
+            </div>
+
+            <div class="heading-decoration" aria-hidden="true">✦</div>
+        </div>
+
+
+        <div class="category-tests-grid">
+
+            {% for test_item in category_info.tests %}
+
+            <article class="study-test-card"
+                     style="--card-index: {{ loop.index0 }}">
+
+                <div class="study-test-card-top">
+                    <span class="study-test-caption">
+                        {{ test_item.caption }}
+                    </span>
+
+                    <span class="study-test-star" aria-hidden="true">✦</span>
+                </div>
+
+                <div class="study-test-card-content">
+
+                    <h3>{{ test_item.title }}</h3>
+
+                    <p>{{ test_item.description }}</p>
+
+                </div>
+
+                <div class="study-test-card-bottom">
+
+                    <span>{{ test_item.question_label }}</span>
+
+                {% if test_item.id in completed_test_ids %}
+
+    <span class="study-test-completed">
+        Вы уже прошли этот тест
+    </span>
+
+{% else %}
+
+    <a href="{{ url_for('test', test_id=test_item.id) }}"
+       class="study-test-button">
+        Начать тест
+    </a>
+
+{% endif %}
+
+                </div>
+
+            </article>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+
+    <a href="/tests" class="back-to-tests">
+        Вернуться ко всем направлениям
+    </a>
+
+</main>
+
+
+<footer class="footer">
+
+    <a href="/" class="footer-logo">STUDYTEST</a>
+
+    <span>Изучай английский. Развивайся. Достигай большего.</span>
+
+</footer>
+
+</body>
+</html>

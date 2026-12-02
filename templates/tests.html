@@ -1,0 +1,186 @@
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тесты | StudyTest</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800;900&family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+
+<body>
+
+    <header class="header">
+
+        <a href="/" class="brand">
+            <svg class="logo-icon" viewBox="0 0 64 64" aria-hidden="true">
+                <path d="M4 22L32 9L60 22L32 35L4 22Z" fill="currentColor"/>
+                <path d="M14 29V42C14 47 25 52 32 52C39 52 50 47 50 42V29L32 38L14 29Z" fill="currentColor"/>
+                <path d="M57 23V40" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+                <circle cx="57" cy="44" r="3" fill="currentColor"/>
+            </svg>
+
+            <span>STUDYTEST</span>
+        </a>
+
+        <nav class="navigation">
+            <a href="/" class="nav-link">Главная</a>
+            <a href="/tests" class="nav-link active">Тесты</a>
+            <a href="/profile" class="nav-link">Личный кабинет</a>
+        </nav>
+
+        <div class="header-space"></div>
+
+    </header>
+
+    <main class="tests-main">
+
+        <section class="tests-intro">
+
+            <span class="section-label">YOUR LEARNING JOURNEY</span>
+
+            <h1>
+                Выбери направление
+                <span>и развивай свой английский</span>
+            </h1>
+
+            <p>
+                Проверяй свои знания английского языка, развивай навыки
+                и открывай новые возможности. От базовой грамматики
+                до профессионального английского для IT.
+            </p>
+
+        </section>
+
+        <section class="categories-section">
+
+            <div class="section-heading">
+                <span class="section-label">НАПРАВЛЕНИЯ</span>
+                <h2>Что будем изучать?</h2>
+            </div>
+
+            <div class="categories-grid">
+
+                <a href="/tests/grammar" class="category-card grammar-card">
+
+                    <div class="category-top">
+                        <span class="category-mark">A — Z</span>
+                        <span class="category-spark">✦</span>
+                    </div>
+
+                    <div class="category-content">
+                        <span class="category-caption">GRAMMAR</span>
+                        <h3>Грамматика</h3>
+                        <p>
+                            Изучай правила английского языка и проверяй,
+                            насколько хорошо ты их понимаешь.
+                        </p>
+                    </div>
+
+                    <div class="category-bottom">
+                        <span class="tests-count">5 тестов доступно</span>
+                        <span class="category-status">Открыть</span>
+                    </div>
+
+                </a>
+
+                <a href="/tests/vocabulary" class="category-card vocabulary-card">
+
+                    <div class="category-top">
+                        <span class="category-mark">WORD / FORM</span>
+                        <span class="category-spark">✦</span>
+                    </div>
+
+                    <div class="category-content">
+                        <span class="category-caption">VOCABULARY</span>
+                        <h3>Лексика</h3>
+                        <p>
+                            Пополняй словарный запас, изучай новые слова
+                            и закрепляй их на практике.
+                        </p>
+                    </div>
+
+                    <div class="category-bottom">
+                        <span class="tests-count">4 теста доступно</span>
+                        <span class="category-status">Открыть</span>
+                    </div>
+
+                </a>
+
+                <a href="/tests/reading" class="category-card reading-card">
+
+                    <div class="category-top">
+                        <span class="category-mark">READ / THINK</span>
+                        <span class="category-spark">✦</span>
+                    </div>
+
+                    <div class="category-content">
+                        <span class="category-caption">READING</span>
+                        <h3>Чтение</h3>
+                        <p>
+                            Читай тексты на английском и проверяй
+                            понимание прочитанного.
+                        </p>
+                    </div>
+
+                    <div class="category-bottom">
+                        <span class="tests-count">2 теста доступно</span>
+                        <span class="category-status">Открыть</span>
+                    </div>
+
+                </a>
+
+                <a href="/tests/it-english" class="category-card it-card">
+
+                    <div class="category-top">
+                        <span class="category-mark">&lt; CODE &gt;</span>
+                        <span class="category-spark">✦</span>
+                    </div>
+
+                    <div class="category-content">
+                        <span class="category-caption">IT ENGLISH</span>
+                        <h3>Английский для IT</h3>
+                        <p>
+                            Изучай профессиональную лексику и термины
+                            из мира технологий.
+                        </p>
+                    </div>
+
+                    <div class="category-bottom">
+                        <span class="tests-count">6 тестов доступно</span>
+                        <span class="category-status">Открыть</span>
+                    </div>
+
+                </a>
+
+            </div>
+
+        </section>
+
+        <section class="tests-tip">
+
+            <div class="tip-star" aria-hidden="true">✦</div>
+
+            <div>
+                <h3>Начни с того, что тебе интересно</h3>
+                <p>
+                    Выбирай направление, проходи тесты и постепенно
+                    отслеживай свой прогресс в английском языке.
+                </p>
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer class="footer">
+
+        <a href="/" class="footer-logo">STUDYTEST</a>
+
+        <span>Изучай английский. Развивайся. Достигай большего.</span>
+
+    </footer>
+
+</body>
+</html>

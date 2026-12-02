@@ -1,0 +1,573 @@
+
+/* =========================================
+   STUDYTEST — CATEGORY PAGES
+========================================= */
+
+.category-main {
+    width: min(1240px, calc(100% - 64px));
+    margin: 0 auto;
+    padding: 38px 0 100px;
+    color: #FFFFFF;
+}
+
+/* Навигационная цепочка */
+
+.category-breadcrumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 13px;
+    margin-bottom: 36px;
+    color: #B5B1D0;
+    font-size: 15px;
+}
+
+.category-breadcrumb a {
+    color: #B5B1D0;
+    text-decoration: none;
+    transition: color 0.25s ease;
+}
+
+.category-breadcrumb a:hover {
+    color: #FF8400;
+}
+
+.category-breadcrumb span:last-child {
+    color: #FFB45C;
+}
+
+
+/* =========================================
+   УНИКАЛЬНАЯ ОБЛАСТЬ КАЖДОЙ КАТЕГОРИИ
+========================================= */
+
+.category-hero {
+    --category-glow: rgba(255, 132, 0, 0.16);
+
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    align-items: center;
+    gap: 35px;
+    min-height: 390px;
+    padding: 58px 65px;
+    margin-bottom: 82px;
+    overflow: hidden;
+
+    border: 1px solid rgba(255, 132, 0, 0.2);
+    border-radius: 34px;
+
+    background:
+        radial-gradient(
+            circle at 78% 48%,
+            var(--category-glow),
+            transparent 34%
+        ),
+        #17123F;
+}
+
+.category-hero-content {
+    position: relative;
+    z-index: 2;
+}
+
+.category-eyebrow {
+    display: inline-block;
+    color: #FFB45C;
+    font-family: 'Nunito', sans-serif;
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: 2.4px;
+}
+
+.category-hero h1 {
+    margin: 20px 0;
+    color: #FFFFFF;
+    font-size: clamp(42px, 5vw, 60px);
+    line-height: 1.1;
+    font-weight: 800;
+}
+
+.category-hero-content > p {
+    max-width: 600px;
+    color: #C4BEDA;
+    font-size: 18px;
+    line-height: 1.8;
+}
+
+.category-summary {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    margin-top: 36px;
+}
+
+.category-summary strong {
+    color: #FF8400;
+    font-size: 42px;
+    font-weight: 900;
+}
+
+.category-summary span {
+    color: #D0CBE2;
+    font-size: 16px;
+}
+
+
+/* =========================================
+   ГРАФИЧЕСКИЕ СИМВОЛЫ
+========================================= */
+
+.category-symbol {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 370px;
+    justify-self: center;
+    text-align: center;
+    animation: symbol-arrive 0.8s ease both;
+}
+
+.category-symbol svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+}
+
+.symbol-outline {
+    fill: rgba(255, 132, 0, 0.045);
+    stroke: #FF8400;
+    stroke-width: 3;
+    stroke-linejoin: round;
+}
+
+.symbol-line {
+    fill: none;
+    stroke: #FFB45C;
+    stroke-width: 4;
+    stroke-linecap: round;
+}
+
+.symbol-dot {
+    fill: #FF8400;
+}
+
+.symbol-letters {
+    fill: #FFB45C;
+    font-family: 'Onest', sans-serif;
+    font-size: 95px;
+    font-weight: 900;
+}
+
+.symbol-code {
+    fill: #FFB45C;
+    font-family: monospace;
+    font-size: 78px;
+    font-weight: 800;
+}
+
+.symbol-caption {
+    display: block;
+    margin-top: 8px;
+    color: #B5B1D0;
+    font-family: 'Nunito', sans-serif;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+
+/* Отдельная атмосфера каждой категории */
+
+.grammar .category-hero {
+    --category-glow: rgba(255, 132, 0, 0.2);
+}
+
+.grammar .category-symbol {
+    transform: rotate(-3deg);
+}
+
+.vocabulary .category-hero {
+    --category-glow: rgba(255, 180, 92, 0.17);
+}
+
+.vocabulary .category-symbol {
+    transform: rotate(3deg);
+}
+
+.reading .category-hero {
+    --category-glow: rgba(255, 132, 0, 0.13);
+}
+
+.reading .category-symbol {
+    transform: rotate(-2deg) scale(1.05);
+}
+
+.it-english .category-hero {
+    --category-glow: rgba(255, 180, 92, 0.2);
+}
+
+.it-english .category-symbol {
+    transform: rotate(2deg);
+}
+
+
+/* Дополнительные декоративные элементы */
+
+.hero-decoration {
+    position: absolute;
+    border: 1px solid rgba(255, 180, 92, 0.13);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.hero-decoration-one {
+    width: 260px;
+    height: 260px;
+    right: -100px;
+    top: -130px;
+}
+
+.hero-decoration-two {
+    width: 180px;
+    height: 180px;
+    right: 20%;
+    bottom: -125px;
+}
+
+
+/* =========================================
+   ЗАГОЛОВОК СПИСКА ТЕСТОВ
+========================================= */
+
+.category-tests-section {
+    margin-bottom: 55px;
+}
+
+.category-section-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 36px;
+}
+
+.category-section-heading h2 {
+    margin: 13px 0 10px;
+    color: #FFFFFF;
+    font-size: 42px;
+    font-weight: 800;
+}
+
+.category-section-heading p {
+    max-width: 650px;
+    color: #C4BEDA;
+    font-size: 18px;
+    line-height: 1.75;
+}
+
+.heading-decoration {
+    color: #FFB45C;
+    font-size: 48px;
+    animation: star-float 3s ease-in-out infinite;
+}
+
+
+/* =========================================
+   КАРТОЧКИ ТЕСТОВ
+========================================= */
+
+.category-tests-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 26px;
+}
+
+.study-test-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 330px;
+    padding: 34px;
+
+    overflow: hidden;
+    cursor: pointer;
+
+    border: 1px solid rgba(181, 177, 208, 0.15);
+    border-radius: 28px;
+
+    background:
+        linear-gradient(
+            145deg,
+            rgba(255, 132, 0, 0.045),
+            transparent 58%
+        ),
+        #211B50;
+
+    transition:
+        transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+        border-color 0.35s ease,
+        box-shadow 0.35s ease,
+        background 0.35s ease;
+
+    animation: card-appear 0.65s ease both;
+    animation-delay: calc(var(--card-index) * 0.09s);
+}
+
+.study-test-card::before {
+    content: "";
+    position: absolute;
+    width: 180px;
+    height: 180px;
+    right: -95px;
+    top: -95px;
+    border-radius: 50%;
+    background: rgba(255, 132, 0, 0.08);
+    transition:
+        transform 0.5s ease,
+        background 0.5s ease;
+}
+
+.study-test-card:hover {
+    transform: translateY(-10px) scale(1.012);
+    border-color: rgba(255, 180, 92, 0.7);
+    box-shadow:
+        0 18px 45px rgba(0, 0, 0, 0.2),
+        0 0 28px rgba(255, 180, 92, 0.13);
+}
+
+.study-test-card:hover::before {
+    transform: scale(1.8);
+    background: rgba(255, 180, 92, 0.13);
+}
+
+.study-test-card-top,
+.study-test-card-bottom {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+}
+
+.study-test-caption {
+    color: #FFB45C;
+    font-family: 'Nunito', sans-serif;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 1.8px;
+}
+
+.study-test-star {
+    color: #FFB45C;
+    font-size: 23px;
+    transition:
+        transform 0.4s ease,
+        text-shadow 0.4s ease;
+}
+
+.study-test-card:hover .study-test-star {
+    transform: rotate(90deg) scale(1.3);
+    text-shadow: 0 0 16px rgba(255, 180, 92, 0.8);
+}
+
+.study-test-card-content {
+    position: relative;
+    z-index: 1;
+    margin: 30px 0;
+}
+
+.study-test-card-content h3 {
+    margin: 0 0 14px;
+    color: #FFFFFF;
+    font-size: 29px;
+    line-height: 1.25;
+    font-weight: 800;
+}
+
+.study-test-card-content p {
+    max-width: 490px;
+    color: #C4BEDA;
+    font-size: 16px;
+    line-height: 1.8;
+}
+
+.study-test-card-bottom > span {
+    color: #FFB45C;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.study-test-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 15px 24px;
+
+    border-radius: 15px;
+    background: #FF8400;
+    color: #FFFFFF;
+
+    text-decoration: none;
+    font-size: 15px;
+    font-weight: 800;
+
+    cursor: pointer;
+
+    transition:
+        transform 0.25s ease,
+        background 0.25s ease,
+        box-shadow 0.25s ease;
+}
+
+.study-test-button:hover {
+    transform: translateY(-3px) scale(1.035);
+    background: #FF9C32;
+    box-shadow: 0 7px 22px rgba(255, 132, 0, 0.25);
+}
+
+.study-test-button:active {
+    transform: scale(0.97);
+}
+
+
+/* Возврат */
+
+.back-to-tests {
+    display: inline-block;
+    margin-top: 10px;
+    color: #FFB45C;
+    text-decoration: none;
+    font-size: 16px;
+    font-weight: 700;
+    transition:
+        color 0.25s ease,
+        transform 0.25s ease;
+}
+
+.back-to-tests:hover {
+    color: #FFFFFF;
+    transform: translateX(-4px);
+}
+
+
+/* =========================================
+   АНИМАЦИИ
+========================================= */
+
+@keyframes card-appear {
+    from {
+        opacity: 0;
+        transform: translateY(24px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes symbol-arrive {
+    from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.94);
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes star-float {
+    0%, 100% {
+        transform: translateY(0) rotate(0deg);
+    }
+
+    50% {
+        transform: translateY(-8px) rotate(12deg);
+    }
+}
+
+
+/* =========================================
+   АДАПТАЦИЯ
+========================================= */
+
+@media (max-width: 850px) {
+    .category-hero {
+        grid-template-columns: 1fr;
+        padding: 45px;
+    }
+
+    .category-symbol {
+        max-width: 260px;
+    }
+
+    .category-tests-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .category-main {
+        width: calc(100% - 32px);
+        padding-top: 25px;
+    }
+
+    .category-hero {
+        padding: 32px 25px;
+        border-radius: 25px;
+    }
+
+    .category-hero h1 {
+        font-size: 38px;
+    }
+
+    .category-hero-content > p {
+        font-size: 16px;
+    }
+
+    .category-section-heading h2 {
+        font-size: 33px;
+    }
+
+    .category-section-heading p {
+        font-size: 16px;
+    }
+
+    .heading-decoration {
+        font-size: 34px;
+    }
+
+    .study-test-card {
+        min-height: 300px;
+        padding: 25px;
+    }
+
+    .study-test-card-content h3 {
+        font-size: 25px;
+    }
+
+    .study-test-card-content p {
+        font-size: 15px;
+    }
+
+    .study-test-card-bottom {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .study-test-button {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .study-test-card,
+    .category-symbol,
+    .heading-decoration {
+        animation: none;
+        transition: none;
+    }
+}

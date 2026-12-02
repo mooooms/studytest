@@ -1,0 +1,195 @@
+
+
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyTest — Английский язык</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800;900&family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+
+<body>
+
+<header class="header">
+    <a href="/" class="brand">
+        <svg class="logo-icon" viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M4 22L32 9L60 22L32 35L4 22Z" fill="currentColor"/>
+            <path d="M14 29V42C14 47 25 52 32 52C39 52 50 47 50 42V29L32 38L14 29Z" fill="currentColor"/>
+            <path d="M57 23V40" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="57" cy="44" r="3" fill="currentColor"/>
+        </svg>
+        <span>STUDYTEST</span>
+    </a>
+
+    <nav class="navigation">
+        <a href="/" class="nav-link active">Главная</a>
+        <a href="/tests" class="nav-link">Тесты</a>
+       <a href="/profile" class="nav-link">Личный кабинет</a>
+    </nav>
+
+    <div class="header-space"></div>
+</header>
+
+
+<main>
+    <section class="hero">
+
+        <div class="hero-content">
+            <div class="hero-label">ENGLISH LEARNING PLATFORM</div>
+
+            <h1>
+                Английский ближе,
+                <span>чем кажется!</span>
+            </h1>
+
+            <p>
+                Проверяй свои знания, изучай новые темы
+                и развивай профессиональный английский
+                для сферы информационных технологий.
+            </p>
+
+            <a href="/tests" class="primary-button">
+                Начать обучение
+            </a>
+
+            <div class="hero-caption">
+                <span class="caption-dot"></span>
+                Учись в своём темпе и отслеживай прогресс
+            </div>
+        </div>
+
+        <div class="hero-art">
+            <div class="orbit orbit-one"></div>
+            <div class="orbit orbit-two"></div>
+
+            <div class="hero-circle">
+                <svg class="hero-cap" viewBox="0 0 160 130" aria-hidden="true">
+                    <path d="M12 45L80 12L148 45L80 78L12 45Z" fill="currentColor"/>
+                    <path d="M35 59V91C35 103 60 115 80 115C100 115 125 103 125 91V59L80 82L35 59Z" fill="currentColor"/>
+                    <path d="M146 47V91" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+                    <circle cx="146" cy="99" r="7" fill="currentColor"/>
+                </svg>
+            </div>
+
+            <div class="floating-note note-top">
+                <span class="note-icon">✦</span>
+                Learn
+            </div>
+
+            <div class="floating-note note-bottom">
+                <span class="note-icon">✦</span>
+                Improve
+            </div>
+
+            <div class="small-star star-one">✦</div>
+            <div class="small-star star-two">✧</div>
+        </div>
+
+    </section>
+
+
+    <section class="quick-section">
+        <div class="section-heading">
+            <div>
+                <div class="section-label">YOUR SPACE</div>
+                <h2>Продолжим обучение?</h2>
+            </div>
+        </div>
+
+        <div class="quick-grid">
+
+            <a href="/tests" class="quick-card orange-card">
+                <div class="card-top">
+                    <span class="card-caption">TEST YOURSELF</span>
+                </div>
+
+                <div class="card-icon">✦</div>
+
+                <div class="card-bottom">
+                    <h3>Выбрать тест</h3>
+                    <p>Проверь свои знания английского</p>
+                </div>
+            </a>
+
+            <a href="#" class="quick-card purple-card">
+                <div class="card-top">
+                    <span class="card-caption">YOUR RESULTS</span>
+                </div>
+
+                <div class="card-icon">✦</div>
+
+                <div class="card-bottom">
+                    <h3>Мой прогресс</h3>
+                    <p>Посмотри свои результаты и достижения</p>
+                </div>
+            </a>
+
+        </div>
+    </section>
+
+
+    <section class="rating-section">
+        <div class="rating-heading">
+            <div>
+                <div class="section-label">LEADERBOARD</div>
+                <h2>Рейтинг учеников</h2>
+            </div>
+
+            <span class="rating-note">Твой путь к новым знаниям</span>
+        </div>
+
+        {% if leaderboard %}
+            <div class="leaderboard" role="list" aria-label="Рейтинг учеников">
+                {% for student in leaderboard %}
+                    <article class="leaderboard-row" role="listitem">
+                        <div class="leaderboard-place{% if student.place <= 3 %} is-top{% endif %}">
+                            {% if student.place == 1 %}🥇
+                            {% elif student.place == 2 %}🥈
+                            {% elif student.place == 3 %}🥉
+                            {% else %}{{ student.place }}
+                            {% endif %}
+                        </div>
+                        <div class="leaderboard-student">
+                            <strong>{{ student.full_name }}</strong>
+                            <span>@{{ student.login }}</span>
+                        </div>
+                        <div class="leaderboard-stat">
+                            <strong>{{ student.total_score }}</strong>
+                            <span>баллов</span>
+                        </div>
+                        <div class="leaderboard-stat">
+                            <strong>{{ student.average_percent|round|int }}%</strong>
+                            <span>результат</span>
+                        </div>
+                        <div class="leaderboard-stat tests-stat">
+                            <strong>{{ student.tests_completed }}</strong>
+                            <span>тестов</span>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="rating-placeholder">
+                <div class="rating-symbol">🏆</div>
+                <h3>
+                    {% if rating_error %}Рейтинг пока недоступен{% else %}Стань первым в рейтинге{% endif %}
+                </h3>
+                <p>
+                    {{ rating_error or 'Пройди тест — и твоё имя появится в таблице лидеров.' }}
+                </p>
+            </div>
+        {% endif %}
+    </section>
+</main>
+
+
+<footer class="footer">
+    <a href="/" class="footer-logo">STUDYTEST</a>
+    <p>Платформа для изучения английского языка</p>
+    <span>© 2026 StudyTest</span>
+</footer>
+
+</body>
+</html>
