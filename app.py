@@ -1,8 +1,9 @@
-
 import os
 from functools import wraps
 
-import mssql_python
+import psycopg
+import re
+import threading
 from flask import (
     Flask,
     render_template,
@@ -32,28 +33,162 @@ app.config.update(
 
 
 # =========================================
-# ПОДКЛЮЧЕНИЕ К SQL SERVER
+# ПОДКЛЮЧЕНИЕ К POSTGRESQL (RENDER)
 # =========================================
 
-DEFAULT_CONNECTION_STRING = (
-    r"Server=.\SQLEXPRESS;"
-    "Database=StudyTest;"
-    "Trusted_Connection=yes;"
-    "Encrypt=yes;"
-    "TrustServerCertificate=yes;"
+DATABASE_URL = (
+    os.environ.get("DATABASE_URL")
+    or os.environ.get("RENDER_DATABASE_URL")
 )
 
-# На компьютере с сайтом можно задать адрес удалённого SQL Server через
-# переменную среды STUDYTEST_DB_CONNECTION. Локальная настройка сохранена как
-# значение по умолчанию, поэтому существующий запуск продолжит работать.
-CONNECTION_STRING = os.environ.get(
-    "STUDYTEST_DB_CONNECTION",
-    DEFAULT_CONNECTION_STRING,
-)
+if not DATABASE_URL:
+    raise RuntimeError(
+        "Не задан DATABASE_URL. Добавь External Database URL "
+        "в переменные окружения веб-сервиса Render."
+    )
+
+
+_DB_PREPARED = False
+_DB_PREPARE_LOCK = threading.Lock()
+
+
+def _prepare_postgres_compatibility(connection):
+    """
+    Создаёт схему dbo и простые представления с именами,
+    совместимыми с исходными SQL-запросами StudyTest.
+    Данные остаются в исходных таблицах public.
+    """
+    views = {
+        "subjects": ('"Subjects"', [
+            ("SubjectID", "subjectid"),
+            ("SubjectName", "subjectname"),
+            ("Description", "description"),
+        ]),
+        "users": ('"Users"', [
+            ("UserID", "userid"),
+            ("FullName", "fullname"),
+            ("Login", "login"),
+            ("PasswordHash", "passwordhash"),
+            ("Role", "role"),
+        ]),
+        "tests": ('"Tests"', [
+            ("TestID", "testid"),
+            ("SubjectID", "subjectid"),
+            ("TestName", "testname"),
+            ("CreatedAt", "createdat"),
+        ]),
+        "questions": ('"Questions"', [
+            ("QuestionID", "questionid"),
+            ("SubjectID", "subjectid"),
+            ("QuestionText", "questiontext"),
+        ]),
+        "testquestions": ('"TestQuestions"', [
+            ("TestQuestionID", "testquestionid"),
+            ("TestID", "testid"),
+            ("QuestionID", "questionid"),
+        ]),
+        "answers": ('"Answers"', [
+            ("AnswerID", "answerid"),
+            ("QuestionID", "questionid"),
+            ("AnswerText", "answertext"),
+            ("IsCorrect", "iscorrect"),
+        ]),
+        "testresults": ('"TestResults"', [
+            ("ResultID", "resultid"),
+            ("UserID", "userid"),
+            ("TestID", "testid"),
+            ("Score", "score"),
+            ("CompletedAt", "completedat"),
+        ]),
+    }
+
+    with connection.cursor() as cursor:
+        execute_compat(cursor, "CREATE SCHEMA IF NOT EXISTS dbo")
+        for view_name, (table_name, columns) in views.items():
+            select_columns = ", ".join(
+                f'"{source}" AS {target}' for source, target in columns
+            )
+            execute_compat(
+                cursor,
+                f'CREATE OR REPLACE VIEW dbo.{view_name} AS '
+                f'SELECT {select_columns} FROM public.{table_name}'
+            )
+
+        # После переноса явных ID синхронизируем identity-счётчики,
+        # чтобы новые записи не получили уже занятые идентификаторы.
+        for table, column in [
+            ("Subjects", "SubjectID"),
+            ("Users", "UserID"),
+            ("Tests", "TestID"),
+            ("Questions", "QuestionID"),
+            ("TestQuestions", "TestQuestionID"),
+            ("Answers", "AnswerID"),
+            ("TestResults", "ResultID"),
+        ]:
+            execute_compat(
+                cursor,
+                f"""
+                SELECT setval(
+                    pg_get_serial_sequence('public."{table}"', '{column}'),
+                    COALESCE(MAX("{column}"), 1),
+                    COUNT(*) > 0
+                )
+                FROM public."{table}"
+                """
+            )
+    connection.commit()
 
 
 def get_db_connection():
-    return mssql_python.connect(CONNECTION_STRING, timeout=15)
+    global _DB_PREPARED
+    connection = psycopg.connect(DATABASE_URL, connect_timeout=15)
+    try:
+        if not _DB_PREPARED:
+            with _DB_PREPARE_LOCK:
+                if not _DB_PREPARED:
+                    _prepare_postgres_compatibility(connection)
+                    _DB_PREPARED = True
+    except Exception:
+        connection.close()
+        raise
+    return connection
+
+
+def execute_compat(cursor, query, params=None):
+    """Небольшой адаптер синтаксиса SQL Server для PostgreSQL."""
+    sql = query.strip().rstrip(";")
+    limit = None
+
+    # SQL Server: SELECT TOP 10 ...
+    match = re.search(r"\bSELECT\s+TOP\s+(\d+)\s+", sql, flags=re.IGNORECASE)
+    if match:
+        limit = int(match.group(1))
+        sql = sql[:match.start()] + "SELECT " + sql[match.end():]
+
+    sql = re.sub(
+        r"\s+WITH\s*\(\s*UPDLOCK\s*,\s*HOLDLOCK\s*\)",
+        "",
+        sql,
+        flags=re.IGNORECASE,
+    )
+    sql = re.sub(
+        r"\bSYSDATETIME\s*\(\s*\)",
+        "CURRENT_TIMESTAMP",
+        sql,
+        flags=re.IGNORECASE,
+    )
+    sql = re.sub(
+        r"\bIsCorrect\s*=\s*1\b",
+        "IsCorrect IS TRUE",
+        sql,
+        flags=re.IGNORECASE,
+    )
+    sql = sql.replace("?", "%s")
+
+    if limit is not None:
+        sql += f" LIMIT {limit}"
+
+    return cursor.execute(sql, params)
 
 
 def fetch_leaderboard(cursor, limit=None):
@@ -63,7 +198,7 @@ def fetch_leaderboard(cursor, limit=None):
         safe_limit = max(1, int(limit))
         top_clause = f"TOP {safe_limit} "
 
-    cursor.execute(f"""
+    execute_compat(cursor, f"""
         WITH ResultTotals AS (
             SELECT
                 tr.ResultID,
@@ -168,19 +303,19 @@ def get_admin_overview():
     try:
         cursor = connection.cursor()
 
-        cursor.execute("SELECT COUNT(*) FROM dbo.Users")
+        execute_compat(cursor, "SELECT COUNT(*) FROM dbo.Users")
         users_count = cursor.fetchone()[0]
 
-        cursor.execute("SELECT COUNT(*) FROM dbo.Tests")
+        execute_compat(cursor, "SELECT COUNT(*) FROM dbo.Tests")
         tests_count = cursor.fetchone()[0]
 
-        cursor.execute("SELECT COUNT(*) FROM dbo.Questions")
+        execute_compat(cursor, "SELECT COUNT(*) FROM dbo.Questions")
         questions_count = cursor.fetchone()[0]
 
-        cursor.execute("SELECT COUNT(*) FROM dbo.TestResults")
+        execute_compat(cursor, "SELECT COUNT(*) FROM dbo.TestResults")
         results_count = cursor.fetchone()[0]
 
-        cursor.execute("""
+        execute_compat(cursor, """
             SELECT TOP 10
                 tr.ResultID,
                 u.FullName,
@@ -203,7 +338,7 @@ def get_admin_overview():
             for row in cursor.fetchall()
         ]
 
-        cursor.execute("""
+        execute_compat(cursor, """
             SELECT
                 s.SubjectID,
                 s.SubjectName,
@@ -316,7 +451,7 @@ def get_tests_by_subject(subject_id):
     connection = get_db_connection()
     try:
         cursor = connection.cursor()
-        cursor.execute("""
+        execute_compat(cursor, """
             SELECT
                 t.TestID,
                 t.TestName,
@@ -360,7 +495,7 @@ def get_test_questions(test_id):
     connection = get_db_connection()
     try:
         cursor = connection.cursor()
-        cursor.execute("""
+        execute_compat(cursor, """
             SELECT
                 q.QuestionID,
                 q.QuestionText,
@@ -452,7 +587,7 @@ def category(category):
             connection = get_db_connection()
             try:
                 cursor = connection.cursor()
-                cursor.execute("""
+                execute_compat(cursor, """
                     SELECT TestID
                     FROM dbo.TestResults
                     WHERE UserID = ?
@@ -489,13 +624,12 @@ def category(category):
 # =========================================
 # СТРАНИЦА ПРОХОЖДЕНИЯ ТЕСТА
 # =========================================
-
 @app.route("/test/<int:test_id>")
 def test(test_id):
     connection = get_db_connection()
     try:
         cursor = connection.cursor()
-        cursor.execute("""
+        execute_compat(cursor, """
             SELECT TestID, TestName, SubjectID
             FROM dbo.Tests
             WHERE TestID = ?
@@ -512,7 +646,7 @@ def test(test_id):
             session.get("user_id") is not None
             and session.get("role") != "admin"
         ):
-            cursor.execute("""
+            execute_compat(cursor, """
                 SELECT TOP 1 ResultID
                 FROM dbo.TestResults
                 WHERE UserID = ? AND TestID = ?
@@ -576,9 +710,16 @@ def submit_test(test_id):
             session.get("user_id") is not None
             and session.get("role") != "admin"
         ):
-            cursor.execute("""
+            # Блокируем пару пользователь/тест на время транзакции,
+            # чтобы две одновременные отправки не создали две попытки.
+            execute_compat(
+                cursor,
+                "SELECT pg_advisory_xact_lock(%s, %s)",
+                (int(session["user_id"]), int(test_id)),
+            )
+            execute_compat(cursor, """
                 SELECT TOP 1 ResultID
-                FROM dbo.TestResults WITH (UPDLOCK, HOLDLOCK)
+                FROM dbo.TestResults
                 WHERE UserID = ? AND TestID = ?
             """, (session["user_id"], test_id))
 
@@ -589,7 +730,7 @@ def submit_test(test_id):
                     409,
                 )
 
-        cursor.execute("""
+        execute_compat(cursor, """
             SELECT q.QuestionID
             FROM dbo.TestQuestions AS tq
             INNER JOIN dbo.Questions AS q
@@ -615,7 +756,7 @@ def submit_test(test_id):
                 continue
 
             answered += 1
-            cursor.execute("""
+            execute_compat(cursor, """
                 SELECT COUNT(*)
                 FROM dbo.Answers AS a
                 INNER JOIN dbo.TestQuestions AS tq
@@ -633,7 +774,7 @@ def submit_test(test_id):
         percentage = round(score / total * 100)
 
         if "user_id" in session:
-            cursor.execute("""
+            execute_compat(cursor, """
                 INSERT INTO dbo.TestResults
                     (UserID, TestID, Score, CompletedAt)
                 VALUES (?, ?, ?, SYSDATETIME())
@@ -685,7 +826,8 @@ def register():
     try:
         connection = get_db_connection()
         cursor = connection.cursor()
-        cursor.execute(
+        execute_compat(
+            cursor,
             "SELECT UserID FROM dbo.Users WHERE Login = ?",
             (login_value,),
         )
@@ -695,13 +837,13 @@ def register():
             ))
 
         password_hash = generate_password_hash(password)
-        cursor.execute("""
+        execute_compat(cursor, """
             INSERT INTO dbo.Users (FullName, Login, PasswordHash, Role)
             VALUES (?, ?, ?, ?)
         """, (full_name, login_value, password_hash, "student"))
         connection.commit()
 
-        cursor.execute("""
+        execute_compat(cursor, """
             SELECT UserID, FullName, Login, Role
             FROM dbo.Users
             WHERE Login = ?
@@ -749,7 +891,7 @@ def login():
     try:
         connection = get_db_connection()
         cursor = connection.cursor()
-        cursor.execute("""
+        execute_compat(cursor, """
             SELECT UserID, FullName, Login, PasswordHash, Role
             FROM dbo.Users
             WHERE Login = ?
@@ -815,7 +957,7 @@ def profile():
             if session.get("role") == "admin":
                 profile_data["admin_data"] = get_admin_overview()
             else:
-                cursor.execute("""
+                execute_compat(cursor, """
                     SELECT
                         tr.ResultID,
                         t.TestName,
@@ -883,7 +1025,7 @@ def admin_subjects():
     try:
         connection = get_db_connection()
         cursor = connection.cursor()
-        cursor.execute("""
+        execute_compat(cursor, """
             SELECT SubjectID, SubjectName
             FROM dbo.Subjects
             ORDER BY SubjectID
@@ -911,7 +1053,7 @@ def admin_tests():
     try:
         connection = get_db_connection()
         cursor = connection.cursor()
-        cursor.execute("""
+        execute_compat(cursor, """
             SELECT
                 t.TestID,
                 t.TestName,
@@ -960,17 +1102,24 @@ def create_test():
     try:
         connection = get_db_connection()
         cursor = connection.cursor()
-        cursor.execute(
+        execute_compat(
+            cursor,
+            "SELECT SubjectID FROM dbo.Subjects WHERE SubjectID = ?",
+            (subject_id,),
+        )
+        execute_compat(
+            cursor,
             "SELECT SubjectID FROM dbo.Subjects WHERE SubjectID = ?",
             (subject_id,),
         )
         if cursor.fetchone() is None:
             return json_error("Категория не найдена", 404)
 
-        cursor.execute("""
+        execute_compat(cursor, """
             INSERT INTO dbo.Tests (SubjectID, TestName, CreatedAt)
             VALUES (?, ?, SYSDATETIME())
         """, (subject_id, name))
+
         connection.commit()
         return jsonify({"message": "Тест создан"}), 201
     except Exception as error:
@@ -1001,14 +1150,15 @@ def update_test(test_id):
     try:
         connection = get_db_connection()
         cursor = connection.cursor()
-        cursor.execute(
+        execute_compat(
+            cursor,
             "SELECT SubjectID FROM dbo.Subjects WHERE SubjectID = ?",
             (subject_id,),
         )
         if cursor.fetchone() is None:
             return json_error("Категория не найдена", 404)
 
-        cursor.execute("""
+        execute_compat(cursor, """
             UPDATE dbo.Tests
             SET TestName = ?, SubjectID = ?
             WHERE TestID = ?
@@ -1035,7 +1185,8 @@ def delete_test(test_id):
         connection = get_db_connection()
         cursor = connection.cursor()
 
-        cursor.execute(
+        execute_compat(
+            cursor,
             "SELECT TestID FROM dbo.Tests WHERE TestID = ?",
             (test_id,),
         )
@@ -1043,13 +1194,16 @@ def delete_test(test_id):
             return json_error("Тест не найден", 404)
 
         # Удаляем зависимые результаты и связи. Вопросы банка остаются.
-        cursor.execute(
+        execute_compat(
+            cursor,
             "DELETE FROM dbo.TestResults WHERE TestID = ?", (test_id,)
         )
-        cursor.execute(
+        execute_compat(
+            cursor,
             "DELETE FROM dbo.TestQuestions WHERE TestID = ?", (test_id,)
         )
-        cursor.execute(
+        execute_compat(
+            cursor,
             "DELETE FROM dbo.Tests WHERE TestID = ?", (test_id,)
         )
         connection.commit()
@@ -1075,7 +1229,7 @@ def admin_questions():
     try:
         connection = get_db_connection()
         cursor = connection.cursor()
-        cursor.execute("""
+        execute_compat(cursor, """
             SELECT
                 q.QuestionID,
                 q.QuestionText,
@@ -1164,14 +1318,16 @@ def create_question():
         connection = get_db_connection()
         cursor = connection.cursor()
 
-        cursor.execute(
+        execute_compat(
+            cursor,
             "SELECT SubjectID FROM dbo.Subjects WHERE SubjectID = ?",
             (payload["subject_id"],),
         )
         if cursor.fetchone() is None:
             return json_error("Категория не найдена", 404)
 
-        cursor.execute(
+        execute_compat(
+            cursor,
             "SELECT TestID, SubjectID FROM dbo.Tests WHERE TestID = ?",
             (payload["test_id"],),
         )
@@ -1181,21 +1337,20 @@ def create_question():
         if test_row[1] != payload["subject_id"]:
             return json_error("Категория вопроса должна совпадать с категорией теста")
 
-        cursor.execute("""
+        execute_compat(cursor, """
             INSERT INTO dbo.Questions (SubjectID, QuestionText)
             VALUES (?, ?)
+            RETURNING QuestionID
         """, (payload["subject_id"], payload["question_text"]))
-
-        cursor.execute("SELECT CAST(SCOPE_IDENTITY() AS int)")
         question_id = cursor.fetchone()[0]
 
         for answer_text, is_correct in payload["answers"]:
-            cursor.execute("""
+            execute_compat(cursor, """
                 INSERT INTO dbo.Answers (QuestionID, AnswerText, IsCorrect)
                 VALUES (?, ?, ?)
             """, (question_id, answer_text, is_correct))
 
-        cursor.execute("""
+        execute_compat(cursor, """
             INSERT INTO dbo.TestQuestions (TestID, QuestionID)
             VALUES (?, ?)
         """, (payload["test_id"], question_id))
@@ -1222,7 +1377,7 @@ def get_admin_question(question_id):
     try:
         connection = get_db_connection()
         cursor = connection.cursor()
-        cursor.execute("""
+        execute_compat(cursor, """
             SELECT QuestionID, SubjectID, QuestionText
             FROM dbo.Questions
             WHERE QuestionID = ?
@@ -1231,7 +1386,7 @@ def get_admin_question(question_id):
         if question is None:
             return json_error("Вопрос не найден", 404)
 
-        cursor.execute("""
+        execute_compat(cursor, """
             SELECT AnswerID, AnswerText, IsCorrect
             FROM dbo.Answers
             WHERE QuestionID = ?
@@ -1242,7 +1397,7 @@ def get_admin_question(question_id):
             for row in cursor.fetchall()
         ]
 
-        cursor.execute("""
+        execute_compat(cursor, """
             SELECT TestID
             FROM dbo.TestQuestions
             WHERE QuestionID = ?
@@ -1277,21 +1432,24 @@ def update_question(question_id):
         connection = get_db_connection()
         cursor = connection.cursor()
 
-        cursor.execute(
+        execute_compat(
+            cursor,
             "SELECT QuestionID FROM dbo.Questions WHERE QuestionID = ?",
             (question_id,),
         )
         if cursor.fetchone() is None:
             return json_error("Вопрос не найден", 404)
 
-        cursor.execute(
+        execute_compat(
+            cursor,
             "SELECT SubjectID FROM dbo.Subjects WHERE SubjectID = ?",
             (payload["subject_id"],),
         )
         if cursor.fetchone() is None:
             return json_error("Категория не найдена", 404)
 
-        cursor.execute(
+        execute_compat(
+            cursor,
             "SELECT SubjectID FROM dbo.Tests WHERE TestID = ?",
             (payload["test_id"],),
         )
@@ -1301,25 +1459,27 @@ def update_question(question_id):
         if test_row[0] != payload["subject_id"]:
             return json_error("Категория вопроса должна совпадать с категорией теста")
 
-        cursor.execute("""
+        execute_compat(cursor, """
             UPDATE dbo.Questions
             SET SubjectID = ?, QuestionText = ?
             WHERE QuestionID = ?
         """, (payload["subject_id"], payload["question_text"], question_id))
 
-        cursor.execute(
+        execute_compat(
+            cursor,
             "DELETE FROM dbo.Answers WHERE QuestionID = ?", (question_id,)
         )
         for answer_text, is_correct in payload["answers"]:
-            cursor.execute("""
+            execute_compat(cursor, """
                 INSERT INTO dbo.Answers (QuestionID, AnswerText, IsCorrect)
                 VALUES (?, ?, ?)
             """, (question_id, answer_text, is_correct))
 
-        cursor.execute(
+        execute_compat(
+            cursor,
             "DELETE FROM dbo.TestQuestions WHERE QuestionID = ?", (question_id,)
         )
-        cursor.execute("""
+        execute_compat(cursor, """
             INSERT INTO dbo.TestQuestions (TestID, QuestionID)
             VALUES (?, ?)
         """, (payload["test_id"], question_id))
@@ -1343,20 +1503,24 @@ def delete_question(question_id):
     try:
         connection = get_db_connection()
         cursor = connection.cursor()
-        cursor.execute(
+        execute_compat(
+            cursor,
             "SELECT QuestionID FROM dbo.Questions WHERE QuestionID = ?",
             (question_id,),
         )
         if cursor.fetchone() is None:
             return json_error("Вопрос не найден", 404)
 
-        cursor.execute(
+        execute_compat(
+            cursor,
             "DELETE FROM dbo.TestQuestions WHERE QuestionID = ?", (question_id,)
         )
-        cursor.execute(
+        execute_compat(
+            cursor,
             "DELETE FROM dbo.Answers WHERE QuestionID = ?", (question_id,)
         )
-        cursor.execute(
+        execute_compat(
+            cursor,
             "DELETE FROM dbo.Questions WHERE QuestionID = ?", (question_id,)
         )
         connection.commit()
@@ -1382,7 +1546,7 @@ def admin_results():
     try:
         connection = get_db_connection()
         cursor = connection.cursor()
-        cursor.execute("""
+        execute_compat(cursor, """
             SELECT
                 tr.ResultID,
                 u.FullName,
@@ -1430,7 +1594,7 @@ def admin_statistics():
         connection = get_db_connection()
         cursor = connection.cursor()
 
-        cursor.execute("""
+        execute_compat(cursor, """
             SELECT
                 s.SubjectName,
                 COUNT(tr.ResultID) AS Attempts,
@@ -1442,11 +1606,11 @@ def admin_statistics():
             FROM dbo.Subjects s
             LEFT JOIN dbo.Tests t ON t.SubjectID = s.SubjectID
             LEFT JOIN dbo.TestResults tr ON tr.TestID = t.TestID
-            OUTER APPLY (
+            LEFT JOIN LATERAL (
                 SELECT COUNT(*) AS TotalQuestions
                 FROM dbo.TestQuestions tq
                 WHERE tq.TestID = t.TestID
-            ) totals
+            ) totals ON TRUE
             GROUP BY s.SubjectID, s.SubjectName
             ORDER BY s.SubjectID
         """)
@@ -1461,7 +1625,7 @@ def admin_statistics():
             for row in cursor.fetchall()
         ]
 
-        cursor.execute("""
+        execute_compat(cursor, """
             SELECT
                 t.TestID,
                 t.TestName,
@@ -1473,11 +1637,11 @@ def admin_statistics():
                 )) AS AveragePercent
             FROM dbo.Tests t
             LEFT JOIN dbo.TestResults tr ON tr.TestID = t.TestID
-            OUTER APPLY (
+            LEFT JOIN LATERAL (
                 SELECT COUNT(*) AS TotalQuestions
                 FROM dbo.TestQuestions tq
                 WHERE tq.TestID = t.TestID
-            ) totals
+            ) totals ON TRUE
             GROUP BY t.TestID, t.TestName
             ORDER BY t.TestID
         """)
@@ -1510,4 +1674,8 @@ def admin_statistics():
 # =========================================
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(
+        host="0.0.0.0",
+        port=int(os.environ.get("PORT", 5000)),
+        debug=False,
+    )
