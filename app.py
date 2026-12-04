@@ -114,6 +114,23 @@ def _prepare_postgres_compatibility(connection):
                 f'SELECT {select_columns} FROM public.{table_name}'
             )
 
+        # Подробности попыток хранятся снимком, чтобы история не менялась
+        # при последующем редактировании банка вопросов.
+        execute_compat(cursor, """
+            CREATE TABLE IF NOT EXISTS public."TestResultAnswers" (
+                "DetailID" BIGSERIAL PRIMARY KEY,
+                "ResultID" INTEGER NOT NULL
+                    REFERENCES public."TestResults"("ResultID") ON DELETE CASCADE,
+                "QuestionID" INTEGER NOT NULL,
+                "QuestionText" TEXT NOT NULL,
+                "SelectedAnswerID" INTEGER,
+                "SelectedAnswerText" TEXT,
+                "CorrectAnswerID" INTEGER,
+                "CorrectAnswerText" TEXT NOT NULL,
+                "IsCorrect" BOOLEAN NOT NULL
+            )
+        """)
+
         # После переноса явных ID синхронизируем identity-счётчики,
         # чтобы новые записи не получили уже занятые идентификаторы.
         for table, column in [
@@ -639,13 +656,18 @@ def test(test_id):
         if test_info is None:
             return "Тест не найден", 404
 
-        # Если студент уже прошёл тест, возвращаем его
-        # на страницу выбора тестов соответствующей категории.
-        # Администратор может открывать тесты повторно.
-        if (
-            session.get("user_id") is not None
-            and session.get("role") != "admin"
-        ):
+        # Гости могут открыть страницу теста, но не сами вопросы.
+        if "user_id" not in session:
+            return render_template(
+                "test.html",
+                test_id=test_id,
+                test_info={"id": test_info[0], "title": test_info[1]},
+                questions=[],
+                requires_auth=True,
+            )
+
+        # Студент может пройти тест только один раз. Администратор — повторно.
+        if session.get("role") != "admin":
             execute_compat(cursor, """
                 SELECT TOP 1 ResultID
                 FROM dbo.TestResults
@@ -661,12 +683,8 @@ def test(test_id):
                     ),
                     None,
                 )
-
                 if category_slug:
-                    return redirect(
-                        url_for("category", category=category_slug)
-                    )
-
+                    return redirect(url_for("category", category=category_slug))
                 return redirect(url_for("tests"))
     finally:
         connection.close()
@@ -681,6 +699,7 @@ def test(test_id):
             test_id=test_id,
             test_info={"id": test_info[0], "title": test_info[1]},
             questions=questions,
+            requires_auth=False,
         )
     except Exception as error:
         app.logger.exception("Ошибка загрузки теста: %s", error)
@@ -693,6 +712,9 @@ def test(test_id):
 
 @app.route("/api/test/<int:test_id>/submit", methods=["POST"])
 def submit_test(test_id):
+    if "user_id" not in session:
+        return json_error("Войди в аккаунт, чтобы проходить тесты.", 401)
+
     data = request.get_json(silent=True) or {}
     selected_answers = data.get("answers", {})
 
@@ -704,14 +726,9 @@ def submit_test(test_id):
         connection = get_db_connection()
         cursor = connection.cursor()
 
-        # Проверяем попытку на сервере.
-        # Администратор может проверять тесты повторно.
-        if (
-            session.get("user_id") is not None
-            and session.get("role") != "admin"
-        ):
-            # Блокируем пару пользователь/тест на время транзакции,
-            # чтобы две одновременные отправки не создали две попытки.
+        # Студент может пройти каждый тест только один раз.
+        # Администратор сохраняет возможность проверять тесты повторно.
+        if session.get("role") != "admin":
             execute_compat(
                 cursor,
                 "SELECT pg_advisory_xact_lock(%s, %s)",
@@ -731,61 +748,145 @@ def submit_test(test_id):
                 )
 
         execute_compat(cursor, """
-            SELECT q.QuestionID
+            SELECT
+                q.QuestionID,
+                q.QuestionText,
+                a.AnswerID,
+                a.AnswerText
             FROM dbo.TestQuestions AS tq
             INNER JOIN dbo.Questions AS q
                 ON tq.QuestionID = q.QuestionID
+            INNER JOIN dbo.Answers AS a
+                ON a.QuestionID = q.QuestionID
+                AND a.IsCorrect = 1
             WHERE tq.TestID = ?
+            ORDER BY tq.TestQuestionID
         """, (test_id,))
-        question_ids = [row[0] for row in cursor.fetchall()]
+        correct_rows = cursor.fetchall()
 
-        if not question_ids:
+        if not correct_rows:
             return json_error("Тест не найден или в нём нет вопросов", 404)
 
+        correct_by_question = {
+            row[0]: {
+                "correct_answer_id": row[2],
+                "correct_answer_text": row[3],
+            }
+            for row in correct_rows
+        }
+
+        execute_compat(cursor, """
+            SELECT q.QuestionID, q.QuestionText
+            FROM dbo.TestQuestions AS tq
+            INNER JOIN dbo.Questions AS q ON q.QuestionID = tq.QuestionID
+            WHERE tq.TestID = ?
+            ORDER BY tq.TestQuestionID
+        """, (test_id,))
+        question_rows = cursor.fetchall()
+
+        if not question_rows:
+            return json_error("В этом тесте пока нет вопросов", 404)
+
+        details_to_save = []
         score = 0
         answered = 0
 
-        for question_id in question_ids:
-            answer_id = selected_answers.get(str(question_id))
-            if answer_id is None:
-                continue
+        for question_id, question_text in question_rows:
+            correct = correct_by_question.get(question_id)
+            if correct is None:
+                raise ValueError(
+                    f"Для вопроса {question_id} не найден правильный ответ"
+                )
 
-            try:
-                answer_id = int(answer_id)
-            except (TypeError, ValueError):
-                continue
+            raw_answer_id = selected_answers.get(str(question_id))
+            selected_answer_id = None
+            selected_answer_text = None
+            is_correct = False
 
-            answered += 1
-            execute_compat(cursor, """
-                SELECT COUNT(*)
-                FROM dbo.Answers AS a
-                INNER JOIN dbo.TestQuestions AS tq
-                    ON a.QuestionID = tq.QuestionID
-                WHERE tq.TestID = ?
-                    AND a.QuestionID = ?
-                    AND a.AnswerID = ?
-                    AND a.IsCorrect = 1
-            """, (test_id, question_id, answer_id))
+            if raw_answer_id is not None:
+                try:
+                    candidate_id = int(raw_answer_id)
+                except (TypeError, ValueError):
+                    candidate_id = None
 
-            if cursor.fetchone()[0] == 1:
+                if candidate_id is not None:
+                    execute_compat(cursor, """
+                        SELECT AnswerText
+                        FROM dbo.Answers
+                        WHERE QuestionID = ? AND AnswerID = ?
+                    """, (question_id, candidate_id))
+                    selected_row = cursor.fetchone()
+
+                    # Принимаем только вариант, относящийся к этому вопросу.
+                    if selected_row is not None:
+                        selected_answer_id = candidate_id
+                        selected_answer_text = selected_row[0]
+                        answered += 1
+                        is_correct = (
+                            candidate_id == correct["correct_answer_id"]
+                        )
+
+            if is_correct:
                 score += 1
 
-        total = len(question_ids)
+            details_to_save.append((
+                question_id,
+                question_text,
+                selected_answer_id,
+                selected_answer_text,
+                correct["correct_answer_id"],
+                correct["correct_answer_text"],
+                is_correct,
+            ))
+
+        total = len(question_rows)
         percentage = round(score / total * 100)
 
-        if "user_id" in session:
-            execute_compat(cursor, """
-                INSERT INTO dbo.TestResults
-                    (UserID, TestID, Score, CompletedAt)
-                VALUES (?, ?, ?, SYSDATETIME())
-            """, (session["user_id"], test_id, score))
+        cursor.execute(
+            '''
+            INSERT INTO public."TestResults"
+                ("UserID", "TestID", "Score", "CompletedAt")
+            VALUES (%s, %s, %s, CURRENT_TIMESTAMP)
+            RETURNING "ResultID"
+            ''',
+            (session["user_id"], test_id, score),
+        )
+        result_id = cursor.fetchone()[0]
+
+        for detail in details_to_save:
+            cursor.execute(
+                '''
+                INSERT INTO public."TestResultAnswers" (
+                    "ResultID",
+                    "QuestionID",
+                    "QuestionText",
+                    "SelectedAnswerID",
+                    "SelectedAnswerText",
+                    "CorrectAnswerID",
+                    "CorrectAnswerText",
+                    "IsCorrect"
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                ''',
+                (result_id, *detail),
+            )
 
         connection.commit()
         return jsonify({
+            "result_id": result_id,
             "score": score,
             "total": total,
             "answered": answered,
             "percentage": percentage,
+            "details": [
+                {
+                    "question": detail[1],
+                    "selected_answer": detail[3],
+                    "correct_answer": detail[5],
+                    "is_correct": detail[6],
+                }
+                for detail in details_to_save
+            ],
         })
 
     except Exception as error:
@@ -802,8 +903,10 @@ def submit_test(test_id):
 # РЕГИСТРАЦИЯ
 # =========================================
 
-@app.route("/register", methods=["POST"])
+@app.route("/register", methods=["GET", "POST"])
 def register():
+    if request.method == "GET":
+        return redirect(url_for("profile"))
     full_name = request.form.get("full_name", "").strip()
     login_value = request.form.get("login", "").strip()
     password = request.form.get("password", "")
@@ -879,8 +982,10 @@ def register():
 # ВХОД В АККАУНТ
 # =========================================
 
-@app.route("/login", methods=["POST"])
+@app.route("/login", methods=["GET", "POST"])
 def login():
+    if request.method == "GET":
+        return redirect(url_for("profile"))
     login_value = request.form.get("login", "").strip()
     password = request.form.get("password", "")
 
@@ -978,9 +1083,35 @@ def profile():
                         "score": row[2],
                         "completed_at": row[3],
                         "total": row[4],
+                        "details": [],
                     }
                     for row in cursor.fetchall()
                 ]
+
+                # Подробности привязаны к результатам только текущего пользователя.
+                for history_item in profile_data["history"]:
+                    cursor.execute(
+                        """
+                        SELECT
+                            "QuestionText",
+                            "SelectedAnswerText",
+                            "CorrectAnswerText",
+                            "IsCorrect"
+                        FROM public."TestResultAnswers"
+                        WHERE "ResultID" = %s
+                        ORDER BY "DetailID"
+                        """,
+                        (history_item["id"],),
+                    )
+                    history_item["details"] = [
+                        {
+                            "question_text": row[0],
+                            "selected_answer_text": row[1],
+                            "correct_answer_text": row[2],
+                            "is_correct": row[3],
+                        }
+                        for row in cursor.fetchall()
+                    ]
 
                 full_leaderboard = fetch_leaderboard(cursor)
                 profile_data["leaderboard"] = full_leaderboard[:10]

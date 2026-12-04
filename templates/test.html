@@ -1,10 +1,7 @@
-
-<!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>StudyTest — Прохождение теста</title>
 
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
@@ -19,23 +16,131 @@
 
         .test-result {
             display: none;
-            text-align: center;
             padding: 35px 20px;
         }
 
         .test-result h2 {
+            text-align: center;
             margin-bottom: 15px;
         }
 
         .test-result-score {
+            text-align: center;
             font-size: 42px;
             font-weight: 800;
             color: #FF8400;
             margin: 20px 0;
         }
 
-        .test-result p {
+        .test-result-message {
+            text-align: center;
             color: #B5B1D0;
+            margin-bottom: 30px;
+        }
+
+        .review-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-top: 30px;
+        }
+
+        .review-item {
+            padding: 22px;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 16px;
+            background: rgba(255,255,255,0.03);
+        }
+
+        .review-item.correct {
+            border-left: 4px solid #65B98A;
+        }
+
+        .review-item.incorrect {
+            border-left: 4px solid #FF8400;
+        }
+
+        .review-question {
+            font-weight: 700;
+            margin-bottom: 16px;
+            line-height: 1.5;
+        }
+
+        .review-answer {
+            margin-top: 9px;
+            color: #B5B1D0;
+            line-height: 1.5;
+        }
+
+        .review-answer strong {
+            color: #fff;
+        }
+
+        .review-status {
+            display: inline-block;
+            margin-top: 14px;
+            font-weight: 700;
+        }
+
+        .review-item.correct .review-status {
+            color: #65B98A;
+        }
+
+        .review-item.incorrect .review-status {
+            color: #FF8400;
+        }
+
+        .test-result-actions {
+            display: flex;
+            justify-content: center;
+            margin-top: 30px;
+        }
+
+        .auth-required {
+            max-width: 650px;
+            margin: 50px auto;
+            padding: 40px 25px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            background: rgba(255,255,255,0.03);
+        }
+
+        .auth-required h2 {
+            margin-bottom: 15px;
+        }
+
+        .auth-required p {
+            color: #B5B1D0;
+            line-height: 1.6;
+            margin-bottom: 25px;
+        }
+
+        .auth-required-actions {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .auth-required-actions a {
+            display: inline-block;
+            padding: 13px 24px;
+            border-radius: 12px;
+            text-decoration: none;
+            font-weight: 700;
+            color: #fff;
+            background: #FF8400;
+        }
+
+        .auth-required-actions a.secondary {
+            background: transparent;
+            border: 1px solid #FF8400;
+            color: #FF8400;
+        }
+
+        .test-result-actions button {
+            cursor: pointer;
         }
     </style>
 </head>
@@ -62,7 +167,6 @@
     <div class="header-space"></div>
 </header>
 
-
 <main class="test-main">
 
     <a href="/tests" class="test-back-link">
@@ -81,6 +185,23 @@
         </p>
     </section>
 
+    {% if requires_auth %}
+
+    <section class="auth-required">
+        <h2>Для прохождения теста нужен аккаунт</h2>
+
+        <p>
+            Зарегистрируйся или войди в свой аккаунт,
+            чтобы проходить тесты и сохранять результаты.
+        </p>
+
+        <div class="auth-required-actions">
+            <a href="/login">Войти</a>
+            <a href="/register" class="secondary">Зарегистрироваться</a>
+        </div>
+    </section>
+
+    {% else %}
 
     <section class="test-workspace" id="testWorkspace">
 
@@ -98,11 +219,9 @@
             </div>
         </div>
 
-
         <div class="test-progress-track">
             <div class="test-progress-fill" id="progressFill"></div>
         </div>
-
 
         <form id="testForm">
 
@@ -129,7 +248,6 @@
                     {% for answer in question.answers %}
 
                     <label class="answer-option">
-
                         <input
                             type="radio"
                             name="question-{{ question.id }}"
@@ -145,19 +263,16 @@
                         </span>
 
                         <span class="answer-check"></span>
-
                     </label>
 
                     {% endfor %}
 
                 </div>
-
             </div>
 
             {% endfor %}
 
         </form>
-
 
         <div class="test-navigation">
 
@@ -182,7 +297,6 @@
 
         </div>
 
-
         <div class="test-bottom-note">
             <span class="note-icon">i</span>
             <span>Выбери один вариант ответа. Результаты появятся после завершения теста.</span>
@@ -190,27 +304,33 @@
 
     </section>
 
-
     <section class="test-result" id="testResult">
 
         <h2>Тест завершён!</h2>
 
         <div class="test-result-score" id="resultScore">0 / 10</div>
 
-        <p id="resultMessage"></p>
+        <p class="test-result-message" id="resultMessage"></p>
 
-        <button
-            class="test-nav-button next-button"
-            type="button"
-            onclick="window.location.href='/tests'"
-        >
-            Вернуться к тестам
-        </button>
+        <h2>Разбор ответов</h2>
+
+        <div class="review-list" id="reviewList"></div>
+
+        <div class="test-result-actions">
+            <button
+                class="test-nav-button next-button"
+                type="button"
+                onclick="window.location.href='/tests'"
+            >
+                Вернуться к тестам
+            </button>
+        </div>
 
     </section>
 
-</main>
+    {% endif %}
 
+</main>
 
 <footer class="footer">
     <a href="/" class="footer-logo">STUDYTEST</a>
@@ -218,6 +338,7 @@
     <span>© 2026 StudyTest</span>
 </footer>
 
+{% if not requires_auth %}
 
 <script>
     const questionCards = Array.from(
@@ -225,7 +346,6 @@
     );
 
     const totalQuestions = questionCards.length;
-
     let currentIndex = 0;
 
     const currentQuestion = document.getElementById("currentQuestion");
@@ -240,7 +360,6 @@
     const testResult = document.getElementById("testResult");
 
     function updateQuestion() {
-
         questionCards.forEach((card, index) => {
             card.hidden = index !== currentIndex;
         });
@@ -257,38 +376,78 @@
         previousButton.disabled = currentIndex === 0;
 
         if (currentIndex === totalQuestions - 1) {
-            nextButton.innerHTML = "Завершить тест";
+            nextButton.textContent = "Завершить тест";
         } else {
-            nextButton.innerHTML = "Следующий вопрос <span>→</span>";
+            nextButton.innerHTML = 'Следующий вопрос <span>→</span>';
         }
     }
 
     previousButton.addEventListener("click", () => {
-
         if (currentIndex > 0) {
             currentIndex--;
             updateQuestion();
         }
-
     });
 
     nextButton.addEventListener("click", async () => {
-
         if (currentIndex < totalQuestions - 1) {
-
             currentIndex++;
             updateQuestion();
-
         } else {
-
             await submitTest();
-
         }
-
     });
 
-    async function submitTest() {
+    function showReview(details) {
+        const reviewList = document.getElementById("reviewList");
+        reviewList.innerHTML = "";
 
+        details.forEach((item, index) => {
+            const reviewItem = document.createElement("div");
+
+            reviewItem.className = "review-item " +
+                (item.is_correct ? "correct" : "incorrect");
+
+            const question = document.createElement("div");
+            question.className = "review-question";
+            question.textContent = (index + 1) + ". " + item.question;
+
+            const selectedAnswer = document.createElement("div");
+            selectedAnswer.className = "review-answer";
+
+            const selectedLabel = document.createElement("strong");
+            selectedLabel.textContent = "Твой ответ: ";
+
+            selectedAnswer.appendChild(selectedLabel);
+            selectedAnswer.appendChild(
+                document.createTextNode(item.selected_answer || "Нет ответа")
+            );
+
+            const correctAnswer = document.createElement("div");
+            correctAnswer.className = "review-answer";
+
+            const correctLabel = document.createElement("strong");
+            correctLabel.textContent = "Правильный ответ: ";
+
+            correctAnswer.appendChild(correctLabel);
+            correctAnswer.appendChild(
+                document.createTextNode(item.correct_answer)
+            );
+
+            const status = document.createElement("div");
+            status.className = "review-status";
+            status.textContent = item.is_correct ? "✓ Верно" : "✗ Неверно";
+
+            reviewItem.appendChild(question);
+            reviewItem.appendChild(selectedAnswer);
+            reviewItem.appendChild(correctAnswer);
+            reviewItem.appendChild(status);
+
+            reviewList.appendChild(reviewItem);
+        });
+    }
+
+    async function submitTest() {
         const answers = {};
 
         const selectedOptions = testForm.querySelectorAll(
@@ -296,18 +455,14 @@
         );
 
         selectedOptions.forEach(input => {
-
             const questionId = input.name.replace("question-", "");
-
             answers[questionId] = Number(input.value);
-
         });
 
         nextButton.disabled = true;
         previousButton.disabled = true;
 
         try {
-
             const response = await fetch(
                 "/api/test/{{ test_id }}/submit",
                 {
@@ -327,6 +482,12 @@
                 throw new Error(result.error || "Ошибка проверки теста");
             }
 
+            if (!Array.isArray(result.details)) {
+                throw new Error(
+                    "Сервер не вернул подробный разбор ответов. Нужно обновить app.py."
+                );
+            }
+
             testWorkspace.style.display = "none";
             testResult.style.display = "block";
 
@@ -338,19 +499,20 @@
                 "%. Отвечено на вопросы: " +
                 result.answered + " из " + result.total + ".";
 
-        } catch (error) {
+            showReview(result.details);
 
+        } catch (error) {
             alert(error.message);
 
             nextButton.disabled = false;
             previousButton.disabled = false;
-
         }
-
     }
 
     updateQuestion();
 </script>
+
+{% endif %}
 
 </body>
 </html>
